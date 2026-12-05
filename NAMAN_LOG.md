@@ -116,3 +116,21 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 ### Cycle 19 — 09:08 PT
 - Pulled: only my own cycle-18 merge on main (fb286c2); teammates quiet. Tests 672 passed. Live CLI PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
 - Merged to main: NO (not a slot; next 09:20, the last merge slot).
+
+### Cycle 20 — 09:22 PT (slot :20, FINAL merge)
+- Pulled: nothing new on main. check/0420: 672 passed. Live CLI: first run hit a transient empty people search (reported honestly: "I couldn't find anyone... paste a name", item marked failed, nothing sent); immediate rerun PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
+- Merged to main: YES (final merge; loop stopped at 9:30 AM PT).
+
+## Final gate (steps actually run)
+| Step | Result |
+|---|---|
+| Evidence ledger from real GitHub (NAMAN-CHHEDA), pinned SHA + line URLs | VERIFIED PASS |
+| Posting read (Greenhouse job 5364804008), no guessed role | VERIFIED PASS |
+| People finder (named, org-like names rejected, unverified titles ranked last) | VERIFIED PASS (live search is nondeterministic; one empty result handled gracefully) |
+| Draft + checker (0 unbacked claims, evidence ids never shown) | VERIFIED PASS |
+| Chat flow setup -> link -> card -> edit -> approve -> status | VERIFIED PASS (approve stops honestly at DEMO_INBOX) |
+| Actual Gmail send | BLOCKED (DEMO_INBOX empty, no secrets/token.json: Pratham runs scripts/google_auth.py) |
+| Reply reading on a real inbox / calendar | BLOCKED (same Gmail/Google auth) |
+| ASI:One end-to-end through Agentverse | BLOCKED (not run) |
+| Email confidence above Low | BLOCKED (VERIFY_API_KEY empty) |
+- Contract mismatch (contracts.py untouched): ReplyLabel has no "not now"/"unclear".
