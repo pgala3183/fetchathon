@@ -100,8 +100,9 @@ def format_slot(slot: Slot) -> str:
 
 
 def _subject(reply: ReplyEvent) -> str:
-    base = re.sub(r"^(?:\s*re:\s*)+", "", reply.subject or "", flags=re.I).strip() or "your note"
-    return f"Re: {base}"[:90]
+    """Re: <the subject WE sent>. The reply's own subject is untrusted and never copied into our draft."""
+    row = db.fetchone("SELECT subject FROM drafts WHERE id = ?", (reply.draft_id,))
+    return _subject_for(row["subject"] if row and row["subject"] else "your note")
 
 
 def _context(reply: ReplyEvent) -> tuple[Optional[RoleInfo], LedgerResult]:

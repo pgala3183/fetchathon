@@ -161,3 +161,9 @@ def test_checker_is_deterministic_and_never_mutates_input():
     raw = DraftRaw(subject="s", sentences=[GOOD_CTX, GOOD_CLAIM, ASK])
     before = raw.model_dump()
     assert check(raw, LEDGER, ROLE) == check(raw, LEDGER, ROLE) and raw.model_dump() == before
+
+
+def test_duplicate_sentences_removed_once():
+    d = run(GOOD_CTX, GOOD_CLAIM, GOOD_CLAIM, ASK, S("ask", "open to a 15-minute chat, or who's the right person?"))
+    assert [s.kind for s in d.sentences] == ["context", "claim", "ask"]
+    assert reasons(d) == ["duplicate sentence", "duplicate sentence"]
