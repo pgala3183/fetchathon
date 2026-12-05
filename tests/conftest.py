@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 import db
-from finder import provenance
+from finder import provenance, verify
 
 # Backend settings every test starts from; a developer's real .env never leaks into tests.
 TEST_ENV = {
@@ -30,11 +30,7 @@ def isolated_backend(tmp_path, monkeypatch):
         monkeypatch.delenv(key, raising=False)
     db.reset()
     provenance.clear()
-    try:
-        from finder import verify
-        verify.reset_budget()
-    except (ImportError, AttributeError):
-        pass
+    verify.reset_budget()
     yield
     db.reset()
     provenance.clear()
