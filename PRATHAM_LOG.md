@@ -31,6 +31,10 @@ _Written at 9:30._
 | `concierge/cards.py:24` | `settings.demo_mode()`, `settings.mask_address(addr)` | card masking in demo mode |
 | `main.py:50` | `db.get_conn()` | creates the schema at start |
 
+`feature/manav-chat` at `ee3a5cd` (not on main yet) makes the same calls, at `agent.py:69, 100, 111, 116, 167,
+284, 295` and `cards.py:125`. It adds `db.get_profile()` at `agent.py:146`, for `resume: ...`. `_approve` now uses
+`result.message` and `result.state` to decide whether an already-approved item was sent (see Manav note 1).
+
 **Naman (pipeline, evidence, replies)**
 
 | Where | Call | Arguments |
@@ -67,33 +71,38 @@ _Written at 9:30._
   BUILD_SPEC section 9. Not edited.
 - The brief says `feature/manav-chat-experience`. Manav's branch is `feature/manav-chat` (his handoff explains
   why). I use `feature/manav-chat`.
-- There is no chat CLI script in the repo. The chat flow is checked with a local harness that calls
-  `concierge.agent.handle_text` with Naman's fake world (`tests/test_pipeline.py::world`) plus the Gmail and
-  Calendar fakes. Nothing real is sent.
+- There was no chat CLI script on main. Manav's `scripts/chat_cli.py` (on `feature/manav-chat`, `ee3a5cd`) now
+  runs `handle_text` locally. That needs real keys for setup and job links. So each cycle also runs a local
+  harness that calls `concierge.agent.handle_text` with Naman's fake world (`tests/test_pipeline.py::world`)
+  plus the Gmail and Calendar fakes. Nothing real is sent.
 
 ## Notes for Naman/Manav
 
 **Manav**
 
-1. **`setup` in chat never runs.** `concierge/agent.py:_setup` still replies "Setup is not connected yet.
-   Nothing was changed or sent." But `pipeline.run_setup(github_user, resume_text, emit)` and
-   `concierge.intents.parse(text)` now exist on main. So the chat flow is blocked at step 1, and a new user
-   always gets "Run setup first" when they paste a job link. Suggested fix: in `_setup`, call
-   `intent = await intents.parse(text)`, then
-   `ledger = await _run_with_watchdog(pipeline.run_setup(intent.github_user, intent.resume_text or "", emit=_progress_sender(send)), send)`
-   and send `cards.render_setup(ledger)`.
-2. **Two tests are out of date now that the pipeline exists.** These fail with
-   `ValueError: too many values to unpack (expected 1)`:
-   - `tests/test_agent_flow.py::test_edit_says_not_connected_until_pipeline_exists`
-   - `tests/test_agent_flow.py::test_new_target_says_not_connected_until_pipeline_exists`
+1. **OPEN (found 04:14): `approve N` after a failed follow-up or reply send says "already sent", but nothing
+   was sent.** `concierge/agent.py:_approve` (`ee3a5cd`) decides "sent" from `result.state`, the target's
+   state. A follow-up's target is already `sent`, and a reply's is `replied`, before that item goes out.
+   Reproduced through chat with Gmail returning 400 on the follow-up:
+   - `approve 2` → "Not sent. Gmail returned an error: Gmail rejected the email (400): Invalid To header. Your
+     draft is still approved; type `approve 2` to retry."
+   - `approve 2` again → "Item 2 was already sent. Nothing was sent again." Gmail sent count stays 1: the
+     follow-up never goes out, and chat claims it did, which breaks the honest-states rule.
 
-   The agent now replies with two messages: `"✕ Run setup first: send your GitHub username and resume."` and
-   the NO_EVIDENCE text. Suggested fix: assert the NO_EVIDENCE reply when there is no ledger, or seed a ledger
-   and fake the pipeline.
-3. **The "Draft ready" line is dropped.** `MAX_PROGRESS_LINES = 8`, but `run_new_target` emits 9 events, so
-   `"✓ Draft ready: 1 proven claim, 1 removed"` never reaches chat. Suggested fix: raise the cap to 10.
-4. Optional: `cards.render_status` formats `updated_at` directly. It's now local time from the backend
-   (`95db7ec`), so `r.updated_at.astimezone(...)` isn't needed.
+   Suggested fix: for an already-approved item, don't look at `result.state`. Call `await gmail.execute(n)`
+   and render the outcome. `send_approved` is idempotent:
+   - an item that was already sent returns its stored `sent` result and Gmail ID, and is never re-sent;
+   - a send that failed before reaching Gmail is retried;
+   - an in-flight or ambiguous send is refused ("check Sent").
+
+   For the "already sent" wording, check `outcome.send.status == "sent"` together with the message row
+   `db.fetchone("SELECT send_status FROM messages WHERE draft_id = ? AND direction = 'out'", (n,))` read before
+   the call.
+2. Resolved in `ee3a5cd` (cycle 1 notes 1 to 4), not on main yet:
+   - `setup` is wired to `intents.parse` and `pipeline.run_setup`; it runs through chat.
+   - The two out-of-date `test_agent_flow` tests were rewritten and pass.
+   - `MAX_PROGRESS_LINES` is now 12, so "Draft ready" shows.
+   - `render_status` converts to `user_timezone()` itself (harmless with `95db7ec`).
 
 **Naman**
 
@@ -104,7 +113,7 @@ _Written at 9:30._
 
 ## Cycle log
 
-### 04:04 to 04:20 PT: cycle 1
+### 04:04 to 04:12 PT: cycle 1
 
 - **Pulled:** `main` `cbf975d..f7fcd90`. That brings in Manav's PR #1 (`9708099`, `1ca1d95`, merge `d974d72`)
   and Naman's work (`8cba506`, merge `f7fcd90`). `feature/naman-agent-core` and `feature/manav-chat` are both
@@ -130,3 +139,25 @@ _Written at 9:30._
 - **Pratham's bug found and fixed:** the status time was UTC (`95db7ec`, test added). Full suite after the
   fix: 363 passed, 3 failed (the same 3, in others' code).
 - **Pushed:** `feature/pratham-backend-integrations`. **Manav's agent should merge `95db7ec` into main.**
+
+### 04:12 to 04:20 PT: cycle 2
+
+- **Pulled:** `feature/manav-chat` `1ca1d95..ee3a5cd`. That commit wires the real pipeline into chat and adds
+  `scripts/chat_cli.py`. `main` and `feature/naman-agent-core` are unchanged at `f7fcd90`.
+  `feature/manav-chat-experience` doesn't exist.
+- Merging `origin/main` into this branch was a no-op. Built local `check/0412`: this branch plus both
+  teammates' branches.
+- **pytest on check/0412:** 376 passed, 1 failed. The failure is `test_ledger::test_rate_limit_mentions_reset`,
+  Naman's `%-I` on Windows, still open.
+- **Chat flow, all through chat (fakes):**
+  - `my github is demo` + resume → "Your proof list is ready" (3 citations).
+  - Job link → 9 progress lines and card #1, address masked `d***@acme.com`.
+  - `approve 1` → "Sent ✓" to `DEMO_INBOX`.
+  - `status` → `sent (…ut0001)`, `Dec 05 04:14` local time.
+  - A reply → `wants_chat` draft → approved → `chat_booked` with the Calendar event.
+  - The follow-up path sends once.
+  - **New bug, Manav's file:** retrying a failed follow-up send is answered "already sent" (Manav note 1).
+- `scripts/chat_cli.py` smoke test (scratch DB, no keys) passes: `hi`, `status`, `approve 7`, `skip 7` each
+  answer correctly.
+- **Pratham's code:** no new breaks. Nothing new to push except this log. `95db7ec` is still waiting for
+  Manav's agent to merge it.
