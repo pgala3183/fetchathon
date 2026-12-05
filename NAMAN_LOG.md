@@ -52,3 +52,14 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 - Tests: my branch (= main + mine) 668 passed; check/0420 (+ Pratham branch) clean.
 - Live CLI: PASS (setup, link, card, edit, approve refused honestly for missing DEMO_INBOX, status). Found: first draft came back with 0 proven claims (model mis-cited, all removed); edit then produced a good one. Fix: pipeline._write_checked re-drafts once when the checker leaves no claims although matching evidence exists (+test).
 - Merged to main: YES at 05:21 (slot :20) after pytest 668 + live CLI PASS.
+
+### Cycle 5 — 05:40 PT
+- Pulled: main 9316215 (Manav cycle 6 merged to main; Pratham cycle 7 log). Merged into my branch cleanly.
+- Tests: 668 passed (check/0420 = mine + Manav + Pratham).
+- Live CLI: PASS (setup, link, card 1 proven claim/1 removed, approve refused for missing DEMO_INBOX, status approved).
+- Fixes: none needed.
+- Merged to main: NO (not a :20/:50 slot); next merge slot 05:50.
+
+### Cycle 6 — 05:49 PT (slot :50)
+- Pulled: nothing new on main. Tests: 671 passed (check/0420 = mine + Manav + Pratham). Live CLI PASS (2 proven claims, 0 removed; approve refused: DEMO_INBOX unset; status approved).
+- Fixes: none. Merged to main: YES (log-only delta + earlier fixes already on main).
