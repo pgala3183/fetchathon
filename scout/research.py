@@ -143,7 +143,8 @@ def clean_requirements(items: list[Requirement], posting_text: str) -> list[Requ
     out: list[Requirement] = []
     low = posting_text.lower()
     for req in items:
-        text = re.sub(r"\s+", " ", req.text).strip()
+        text = re.sub(r"[\w.+%-]+@[\w-]+(?:\.[\w-]+)+", "", req.text)      # addresses never ride along in a requirement
+        text = re.sub(r"\s+", " ", text).strip(" ,;:-")
         if not text:
             continue
         kws: list[str] = []
