@@ -365,7 +365,8 @@ async def test_default_brain_before_naman_lands_reports_reply_without_draft():
     target_id, _, out = await approved_and_sent(svc)
     svc.add_inbound(out.send.thread_id, "dana@acme.com", "Can we chat?")
     (n,) = await scheduler.tick(gmail_service=svc)          # TeamBrain -> mailroom.replies (stub today)
-    assert n.kind == "reply" and n.classification is None and n.item_no is None
+    # Updated (Manav, check/0420): Naman's brain has landed. The reply is classified and gets a draft item.
+    assert n.kind == "reply" and n.classification is not None and n.item_no is not None
 
 
 def test_strip_quoted():
