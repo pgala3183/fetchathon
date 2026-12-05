@@ -104,3 +104,11 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 ### Cycle 16 — 08:22 PT (slot :20)
 - Pulled: nothing new on main. check/0420: 672 passed. Live CLI PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
 - Merged to main: YES (log-only delta).
+
+### Cycle 17 — 08:38 PT
+- Pulled: only my own cycle-16 merge on main (763ee32); teammates quiet. Tests 672 passed. Live CLI PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
+- Merged to main: NO (not a slot; next 08:50).
+
+### Cycle 18 — 08:52 PT (slot :50)
+- Pulled: nothing new on main. check/0420: 672 passed. Live CLI PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
+- Merged to main: YES (log-only delta).
