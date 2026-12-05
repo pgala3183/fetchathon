@@ -153,6 +153,7 @@ async def find_people(role: RoleInfo, pasted_text: Optional[str] = None) -> list
 
     if paste_url and pasted_text:
         people = await _apply_paste(role, people, pasted_text, paste_url)
+    people.sort(key=lambda p: (not p.confirmed, p.title == "Team member"))   # stable: unknown titles go last
     for i, p in enumerate(people[:MAX_PEOPLE], 1):
         p.rank = i
     return people[:MAX_PEOPLE]

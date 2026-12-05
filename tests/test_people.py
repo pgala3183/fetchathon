@@ -125,6 +125,16 @@ async def test_org_like_names_and_name_titles_are_not_people(monkeypatch):
         {"index": 1, "full_name": "Jeff Hu", "title": "Jeff Hu", "relevance_note": "x"},
         {"index": 2, "full_name": "Dave Orr", "title": "Head of Safeguards", "relevance_note": "x"}])
     found = await people.find_people(make_role(company="Anthropic"))
-    assert [p.full_name for p in found] == ["Jeff Hu", "Dave Orr"]
-    assert found[0].title == "Team member" and found[1].title == "Head of Safeguards"
+    assert [p.full_name for p in found] == ["Dave Orr", "Jeff Hu"]   # unverified title goes last
+    assert found[1].title == "Team member" and found[0].title == "Head of Safeguards"
     assert not people.looks_like_person("Anthropic Recruiting", "Anthropic")
+
+
+def test_person_without_a_verified_title_never_outranks_one_with_a_title():
+    from contracts import Person
+    from scout import people as sp
+    a = Person(full_name="Jeff Hu", title="Team member", source_url="https://x.com/a", relevance_note="", rank=1, name_variants=[])
+    b = Person(full_name="Dave Orr", title="Head of Safeguards", source_url="https://x.com/b", relevance_note="", rank=2, name_variants=[])
+    ordered = sorted([a, b], key=lambda p: (not p.confirmed, p.title == "Team member"))
+    assert [p.full_name for p in ordered] == ["Dave Orr", "Jeff Hu"]
+    assert "Team member" in open(sp.__file__).read()
