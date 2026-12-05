@@ -18,7 +18,10 @@ TEST_ENV = {
     "FOLLOWUP_AFTER_BUSINESS_DAYS": "5",
     "COLDPROOF_FIXTURES": "0",
 }
-CLEARED_ENV = ("VERIFY_API_KEY", "VERIFY_API_PROVIDER", "REACHER_URL", "TAVILY_API_KEY")
+# Real service keys are removed so no test reaches a live model, search API or GitHub with a developer's keys.
+# Tests that need one set a dummy value themselves and fake the transport.
+CLEARED_ENV = ("VERIFY_API_KEY", "VERIFY_API_PROVIDER", "REACHER_URL", "TAVILY_API_KEY",
+               "ANTHROPIC_API_KEY", "ASI1_API_KEY", "SERPER_API_KEY", "GITHUB_TOKEN")
 
 
 @pytest.fixture(autouse=True)
