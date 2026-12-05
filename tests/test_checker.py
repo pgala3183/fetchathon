@@ -167,3 +167,10 @@ def test_duplicate_sentences_removed_once():
     d = run(GOOD_CTX, GOOD_CLAIM, GOOD_CLAIM, ASK, S("ask", "open to a 15-minute chat, or who's the right person?"))
     assert [s.kind for s in d.sentences] == ["context", "claim", "ask"]
     assert reasons(d) == ["duplicate sentence", "duplicate sentence"]
+
+
+def test_internal_evidence_id_never_shown_in_prose():
+    leaky = S("claim", "I built a PostgreSQL service. This relies on ev_1.", ["ev_1"])
+    d = run(GOOD_CTX, leaky, GOOD_CLAIM, ASK)
+    assert "shows an internal evidence id in the prose" in reasons(d)
+    assert "ev_1." not in d.body_plain.replace("[ev_1]", "")

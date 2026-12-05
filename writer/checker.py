@@ -73,6 +73,8 @@ def _first_problem(s: DraftSentence, by_id: dict[str, EvidenceItem], ledger: Led
     for word in BANNED_WORDS:
         if word in low:
             return f"uses the banned word '{word}'"
+    if re.search(r"\bev_\d+\b", text, re.IGNORECASE):
+        return "shows an internal evidence id in the prose"
     if _EMAIL.search(text):
         return "contains an email address (addresses never go in the body)"
     for skill in ledger.unproven_resume_skills:

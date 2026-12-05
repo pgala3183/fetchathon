@@ -32,3 +32,9 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 - Merged to main: YES at 04:2x (slot :20) after pytest 649/0 and CLI flow PASS.
 - Minimal fix in Manav's file (logged): removed two obsolete tests in tests/test_agent_flow.py (`*_not_connected_until_pipeline_exists`) that assert my pipeline is absent. Manav: your branch rewrites that file; expect a trivial conflict, take yours.
 - Notes: contracts.ReplyLabel has no "not now"/"unclear" label (mismatch, contracts.py untouched). Blockers: DEMO_INBOX empty / no token.json (Pratham), VERIFY_API_KEY empty (email stays Low).
+
+### Cycle 2 — 04:45 PT
+- Pulled: origin/main unchanged. Manav ee3a5cd (pipeline wired into chat), Pratham 20b0df8 (cycle 3 log, reply-brain test fix).
+- check/0420 (mine + Manav + Pratham): 663 passed. Merging Manav conflicts only in tests/test_agent_flow.py (my 14-line deletion vs his rewrite): take his version.
+- Chat CLI flow live: PASS (setup, link, card, status). Found: draft prose said "This relies on ev_1." -> checker now drops any sentence showing an internal evidence id (+test). My branch: 650 passed.
+- Merged to main: NO (not a :20/:50 slot).
