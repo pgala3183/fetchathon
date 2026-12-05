@@ -59,3 +59,7 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 - Live CLI: PASS (setup, link, card 1 proven claim/1 removed, approve refused for missing DEMO_INBOX, status approved).
 - Fixes: none needed.
 - Merged to main: NO (not a :20/:50 slot); next merge slot 05:50.
+
+### Cycle 6 — 05:49 PT (slot :50)
+- Pulled: nothing new on main. Tests: 671 passed (check/0420 = mine + Manav + Pratham). Live CLI PASS (2 proven claims, 0 removed; approve refused: DEMO_INBOX unset; status approved).
+- Fixes: none. Merged to main: YES (log-only delta + earlier fixes already on main).
