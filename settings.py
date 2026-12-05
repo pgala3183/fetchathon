@@ -56,7 +56,7 @@ def demo_inbox() -> str:
 
 
 def send_enabled() -> bool:
-    return env_bool("SEND_ENABLED", True)
+    return env_bool("SEND_ENABLED", False)  # fail closed: nothing is sent unless SEND_ENABLED=true is set
 
 
 def user_timezone() -> ZoneInfo:
