@@ -1,0 +1,27 @@
+# ColdProof runtime + test dependencies (owner: Pratham). Python 3.11+.
+
+# Core
+pydantic>=2.7,<3
+python-dotenv>=1.0
+httpx>=0.27,<1
+dnspython>=2.6
+tzdata>=2024.1                 # IANA time zones for zoneinfo on Windows
+
+# Google: Gmail send/poll + Calendar free/busy and events
+google-api-python-client>=2.130
+google-auth>=2.29
+google-auth-oauthlib>=1.2
+google-auth-httplib2>=0.2
+
+# LLM + search (Naman)
+anthropic>=0.40
+tavily-python>=0.5
+
+# Agent (Manav). BUILD_SPEC pins; if install or Agentverse registration fails, fall back to latest
+# and record the working versions here.
+uagents==0.25.5
+uagents-core==0.4.9
+
+# Tests
+pytest>=8
+pytest-asyncio>=0.23
