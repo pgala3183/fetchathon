@@ -168,8 +168,11 @@ def check(raw: DraftRaw, ledger: LedgerResult, role: RoleInfo) -> CheckedDraft:
     allowed = _allowed_context_sources(role)
     kept: list[DraftSentence] = []
     removed: list[RemovedClaim] = []
+    seen: set[str] = set()
     for s in raw.sentences:
-        problem = _first_problem(s, by_id, ledger, role, allowed)
+        key = re.sub(r"\s+", " ", s.text).strip().lower()
+        problem = "duplicate sentence" if key in seen else _first_problem(s, by_id, ledger, role, allowed)
+        seen.add(key)
         if problem:
             removed.append(RemovedClaim(text=_EMAIL.sub("[address removed]", s.text), reason=problem))
         else:

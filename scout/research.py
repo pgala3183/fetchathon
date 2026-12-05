@@ -130,7 +130,7 @@ async def _homepage_confirms(domain: str, company: str) -> bool:
     try:
         async with net.client(10.0) as c:
             r = await net.request(c, "GET", f"https://{domain}/", retries=0)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, OSError):
         return False
     if r.status_code != 200 or search.registrable_domain(str(r.url.host)) != domain:
         return False
@@ -143,7 +143,8 @@ def clean_requirements(items: list[Requirement], posting_text: str) -> list[Requ
     out: list[Requirement] = []
     low = posting_text.lower()
     for req in items:
-        text = re.sub(r"\s+", " ", req.text).strip()
+        text = re.sub(r"[\w.+%-]+@[\w-]+(?:\.[\w-]+)+", "", req.text)      # addresses never ride along in a requirement
+        text = re.sub(r"\s+", " ", text).strip(" ,;:-")
         if not text:
             continue
         kws: list[str] = []

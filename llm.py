@@ -116,7 +116,7 @@ async def _asi1(system: str, user: str, model: str, temperature: float, max_toke
     async with net.client(LLM_TIMEOUT) as c:
         try:
             r = await c.post(ASI1_URL, json=payload, headers={"Authorization": f"Bearer {key}"})
-        except (httpx.TimeoutException, httpx.TransportError) as exc:
+        except (httpx.TimeoutException, httpx.TransportError, OSError) as exc:
             raise RetryableLLMError("timeout") from exc
     if r.status_code == 429 or r.status_code >= 500:
         raise RetryableLLMError(str(r.status_code))

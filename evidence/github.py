@@ -71,14 +71,14 @@ def _reset_text(r: httpx.Response) -> str:
         when = datetime.fromtimestamp(int(r.headers["x-ratelimit-reset"]), tz=timezone.utc)
     except (KeyError, ValueError):
         return "in a few minutes"
-    return when.astimezone(settings.user_timezone()).strftime("%-I:%M %p %Z")
+    return when.astimezone(settings.user_timezone()).strftime("%I:%M %p %Z").lstrip("0")
 
 
 async def _get(c: httpx.AsyncClient, path: str, *, params: Optional[dict[str, Any]] = None,
                allow_404: bool = False) -> Optional[Any]:
     try:
         r = await net.request(c, "GET", f"{API}{path}", params=params, headers=_headers())
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, OSError) as exc:
         raise ColdProofError("evidence", "GITHUB_UNAVAILABLE",
                              "I couldn't reach GitHub. Try again in a minute.", retryable=True) from exc
     if r.status_code == 403 and r.headers.get("x-ratelimit-remaining") == "0" or r.status_code == 429:

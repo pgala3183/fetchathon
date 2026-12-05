@@ -97,7 +97,7 @@ async def test_wants_chat_draft_formats_slots_in_user_timezone():
     raw = await replies.draft_response(event(draft_id=item_no, from_addr="Dana Lee <dana@acme.com>"), "wants_chat", slots)
     text = " ".join(s.text for s in raw.sentences)
     assert "Tue Dec 8, 2:00 PM-2:30 PM PST" in text and "Wed Dec 9, 9:00 AM-9:30 AM PST" in text
-    assert raw.sentences[0].text.startswith("Hi Dana,") and raw.subject == "Re: hi"
+    assert raw.sentences[0].text.startswith("Hi Dana,") and raw.subject == "Re: Backend Engineer role at Acme"
     role = db.get_role(db.fetchone("SELECT target_id FROM drafts WHERE id = ?", (item_no,))["target_id"])
     checked = check(raw, make_ledger(), role)
     assert checked.removed_claims == [] and "@" not in checked.body_plain
