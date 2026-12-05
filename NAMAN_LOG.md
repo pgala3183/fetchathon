@@ -67,3 +67,7 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 ### Cycle 7 — 06:05 PT
 - Pulled: main 70b306c (Manav cycle 7 log; Pratham cycle 9 log) merged cleanly. Tests 671 passed. Live CLI PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
 - Merged to main: NO (not a slot; next 06:20).
+
+### Cycle 8 — 06:21 PT (slot :20)
+- Pulled: nothing new on main. Tests 671 passed (check/0420). Live CLI PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
+- Merged to main: YES (log-only delta).
