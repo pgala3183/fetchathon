@@ -46,3 +46,9 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 - Fixes this cycle: none needed.
 - Merged to main: NO (not a :20/:50 slot).
 - Notes: Pratham's net.py edit touches my file; fine, no conflict on my branch yet - will merge his branch only via main.
+
+### Cycle 4 — 05:20 PT
+- Pulled: main 6b4bd2d now contains Manav (cycle 5) and Pratham's work; merged into my branch cleanly. Pratham 180fd95 log only.
+- Tests: my branch (= main + mine) 668 passed; check/0420 (+ Pratham branch) clean.
+- Live CLI: PASS (setup, link, card, edit, approve refused honestly for missing DEMO_INBOX, status). Found: first draft came back with 0 proven claims (model mis-cited, all removed); edit then produced a good one. Fix: pipeline._write_checked re-drafts once when the checker leaves no claims although matching evidence exists (+test).
+- Merged to main: see next line.
