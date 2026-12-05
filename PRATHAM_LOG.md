@@ -10,11 +10,13 @@ _Written at 9:30._
 
 ## Waiting for Manav's agent to merge into main
 
+Nothing is waiting. These reached `main` in Manav's 05:01 merge (`75dbcb4`, head `6b4bd2d`):
+
 | Commit | What | Tests |
 | --- | --- | --- |
-| `95db7ec` | `state.status_rows()` returns `updated_at` in `USER_TIMEZONE`. Before, the status card showed UTC as local time (12:09 instead of 04:09 PT). Already merged into `feature/manav-chat-experience`. | `tests/test_state.py::test_status_rows_updated_at_is_user_local_time` |
-| `0b0f510` | `net.request`: after the last retry, a raw socket/TLS error (`ssl.SSLError`, connection reset) is raised as `httpx.TransportError`. Before, it escaped Pratham's callers (ATS fetch, page extract, verification) and ended as INTERNAL instead of "Couldn't reach Greenhouse right now". Naman's `411d38d` line is kept verbatim. | `tests/test_ats.py::test_raw_tls_error_retries_then_reports_unreachable`, `tests/test_finder_verify.py::test_raw_tls_error_maps_to_not_checked` |
-| `0d28636` | Tests only. The default reply-brain test runs Naman's `mailroom.replies` with a scripted model instead of whatever key is in `.env`. `tests/conftest.py` clears `ANTHROPIC_API_KEY`, `ASI1_API_KEY`, `SERPER_API_KEY` and `GITHUB_TOKEN`, so no test reaches a live service. Keeps Manav's `5951f6d` assertion lines verbatim: merges with his branch without a conflict (checked on `check/0421`). | `tests/test_mailroom.py::test_default_brain_classifies_with_naman_replies_and_drafts` |
+| `95db7ec` | `state.status_rows()` returns `updated_at` in `USER_TIMEZONE` (the status card showed UTC as local time). | `tests/test_state.py::test_status_rows_updated_at_is_user_local_time` |
+| `0d28636` | The default reply-brain test uses a scripted model, and `tests/conftest.py` clears the LLM, Serper and GitHub keys so no test reaches a live service. | `tests/test_mailroom.py::test_default_brain_classifies_with_naman_replies_and_drafts` |
+| `0b0f510` | `net.request` raises raw socket/TLS errors as `httpx.TransportError` after the last retry, so ATS and verification show "couldn't reach" instead of INTERNAL. | `tests/test_ats.py::test_raw_tls_error_retries_then_reports_unreachable`, `tests/test_finder_verify.py::test_raw_tls_error_maps_to_not_checked` |
 
 ## Who calls Pratham's code, and how (from main at `f7fcd90`)
 
@@ -246,3 +248,21 @@ _Written at 9:30._
 - No new questions for Pratham in `MANAV_LOG.md` or `NAMAN_LOG.md`.
 - Still waiting for main: `95db7ec`, `0d28636`, `0b0f510`. `feature/manav-chat-experience` now contains all
   three, so its next merge into main brings them in.
+
+### 05:11 PT: cycle 6
+
+- **Pulled:**
+  - `main` `b4ea87d..6b4bd2d`: Manav's 05:01 merge of `feature/manav-chat-experience` (`75dbcb4`), which brings
+    in Pratham's `95db7ec`, `0d28636` and `0b0f510`.
+  - `feature/manav-chat-experience` at `6b4bd2d`, the same as main.
+  - `feature/naman-agent-core` `d99d0b4..d8b4841`: log only.
+  - `feature/manav-chat` unchanged at `ee3a5cd`.
+- Merged `origin/main` into this branch: a fast-forward to `6b4bd2d`. Pratham's files on main are identical to
+  this branch. **check/0512:** 667 passed, 0 failed. Chat flow harness: 4 of 4 pass.
+- **All of Pratham's fixes are on main.** Nothing is waiting to merge.
+- Live evidence from Naman's cycle 3 (`NAMAN_LOG.md`, real keys, no `DEMO_INBOX`):
+  - setup → job link → card → approve → status passes;
+  - `approve` was refused with "DEMO_INBOX isn't set", and status kept the item at `approved`.
+
+  The send gate and honest states hold on a live run.
+- No questions for Pratham in either log.
