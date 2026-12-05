@@ -25,7 +25,18 @@ HELP = (
     "Nothing is sent until you type `approve N`."
 )
 
-UNKNOWN = "I didn't catch that. Type `help` to see what I can do."
+UNKNOWN = (
+    "I didn't catch that. Send one of these:\n"
+    "- your GitHub username and resume text (`setup`)\n"
+    "- a job link, or \"Role at Company\"\n"
+    "- `approve N`, `skip N`, `edit N <change>`, or `status`"
+)
+
+SETUP_NEEDS_GITHUB = "Send your GitHub username first, for example: `my github is priya-dev`."
+
+SETUP_ASK_RESUME = (
+    "Send your resume text next, starting with 'resume:', so I can flag skills your code doesn't prove."
+)
 
 BUSY = "Still working on the last one. I'll post the card here when it's ready."
 
@@ -44,14 +55,17 @@ NOT_CONNECTED = "{what} is not connected yet. Nothing was changed or sent."
 ERRORS: dict[str, str] = {
     "GITHUB_NOT_FOUND": "I couldn't find that GitHub user. Check the spelling and send it again.",
     "GITHUB_RATE_LIMIT": "GitHub is rate-limiting me right now. Wait a few minutes, then send the link again.",
-    "NO_EVIDENCE": "I found no public code that proves your skills yet. Add a public repo, then run `setup` again.",
+    "NO_EVIDENCE": "Run setup first: send your GitHub username and resume text.",
     "POSTING_NOT_FOUND": "I couldn't find that job posting. Check the link, or type the role and company instead.",
     "POSTING_CLOSED": "That posting isn't live on its job board anymore. Paste another link, or type the role and company.",
     "LLM_BAD_JSON": "I got an unreadable answer while drafting. Send the link again.",
     "LLM_UNAVAILABLE": "My language model is unavailable right now. Try again in a minute.",
     "SEARCH_UNAVAILABLE": "Web search is unavailable right now, so I couldn't check recent team news. Try again in a few minutes.",
-    "NO_PEOPLE": "I couldn't find anyone to address at that company. Paste the name and profile text of a recruiter or hiring manager.",
-    "NO_DOMAIN": "I couldn't find that company's email domain. Paste the company website or a recruiter's name.",
+    "NO_PEOPLE": "I couldn't find anyone to address at that company. Paste a recruiter's or hiring manager's name and profile text, and I'll try again.",
+    "NO_DOMAIN": "I couldn't find that company's email domain. What's the company's website?",
+    "TIMEOUT": "That step took too long. Send the job link again.",
+    "NOT_EDITABLE": "That item can't be edited anymore, because it's already approved or skipped. Send the job link again for a fresh draft.",
+    "INTERNAL": "Something went wrong on my side. Nothing was sent. Try again in a minute.",
     "VERIFY_UNAVAILABLE": "The address check is unavailable, so this address is not verified. Check it yourself before approving.",
     "ADDRESS_RULE_VIOLATION": "I dropped an address I couldn't prove from a public page. Nothing was sent to it.",
     "ILLEGAL_TRANSITION": "That action doesn't fit where this item is right now. Type `status` to see its state.",

@@ -1,8 +1,8 @@
 """Concierge: the ASI:One Chat Protocol surface of ColdProof (owner: Manav).
 
 Transport (uAgents + Chat Protocol) is kept apart from logic (handle_text), so the logic can be
-tested without ASI:One. Backend calls go to Pratham's state/gmail/scheduler and Naman's pipeline.
-Where pipeline.py or intents.py is not implemented yet, the command says so instead of pretending.
+tested without ASI:One. Backend calls go to Naman's pipeline and intents and to Pratham's state,
+gmail and scheduler. Approve, skip and edit are matched only on the whole message, by exact regex.
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ from uagents_core.contrib.protocols.chat import (
 
 import db
 import pipeline
-from concierge import cards, probes, state
-from contracts import ColdProofError, ProgressEvent
+from concierge import cards, intents, probes, state
+from contracts import ColdProofError, Intent, ProgressEvent
 from mailroom import gmail, scheduler
 
 log = logging.getLogger("coldproof.concierge")
@@ -35,19 +35,22 @@ log = logging.getLogger("coldproof.concierge")
 Send = Callable[[str], Awaitable[None]]
 
 SLOW_AFTER_SECONDS = 60
-MAX_PROGRESS_LINES = 8
+MAX_PROGRESS_LINES = 12
+
+_APPROVE = re.compile(r"^approve\s+(\d+)$")
+_SKIP = re.compile(r"^skip\s+(\d+)$")
+_EDIT = re.compile(r"^edit\s+(\d+)\s+(.+)$", re.S)
+_RESUME = re.compile(r"^resume:\s*(.+)$", re.S | re.I)
+_NO_PEOPLE_RETRY_WORDS = ("approve", "skip", "edit", "status", "help", "hi", "hello", "resume:")
 
 # One in-flight pipeline per sender; strong references so tasks are not garbage-collected.
 _locks: dict[str, asyncio.Lock] = {}
 _tasks: set[asyncio.Task] = set()
 # Reply notices that could not be delivered yet (no chat sender known). Shown on the next message.
 _queued_notices: list[str] = []
-
-_APPROVE = re.compile(r"^approve\s+(\d+)$")
-_SKIP = re.compile(r"^skip\s+(\d+)$")
-_EDIT = re.compile(r"^edit\s+(\d+)\s+(.+)$", re.S)
-_URL = re.compile(r"https?://\S+")
-_ROLE_AT = re.compile(r"^(.+?)\s+at\s+(.+)$", re.I)
+# Last job the user asked for, per sender, so a NO_PEOPLE failure can be retried with pasted profile text.
+_last_target: dict[str, Intent] = {}
+_awaiting_profile: set[str] = set()
 
 
 def _lock_for(sender: str) -> asyncio.Lock:
@@ -68,11 +71,6 @@ def _remember_sender(sender: str) -> None:
         log.exception("could not store ASI:One sender")
 
 
-def _pipeline_fn(name: str) -> Optional[Callable]:
-    """The pipeline function if Naman has implemented it, otherwise None."""
-    return getattr(pipeline, name, None)
-
-
 async def _run_with_watchdog(coro, send: Send):
     """Run a long pipeline call; say once if it takes longer than SLOW_AFTER_SECONDS."""
     task = asyncio.ensure_future(coro)
@@ -84,11 +82,12 @@ async def _run_with_watchdog(coro, send: Send):
 
 
 def _progress_sender(send: Send) -> Callable[[ProgressEvent], Awaitable[None]]:
+    """Only completed steps reach the chat. The pipeline's own failure is rendered once, by the caller."""
     count = 0
 
     async def emit(ev: ProgressEvent) -> None:
         nonlocal count
-        if count >= MAX_PROGRESS_LINES:
+        if ev.status == "failed" or count >= MAX_PROGRESS_LINES:
             return
         count += 1
         await send(cards.render_progress(ev))
@@ -102,63 +101,110 @@ async def _approve(n: int, send: Send) -> None:
     if not result.ok:
         await send(cards.render_refusal(result))
         return
-    await send(f"Approved #{n}. Sending now.")
+    if result.message.startswith("Item") and "already" in result.message:
+        if result.state in ("sent", "replied", "chat_booked", "closed", "stopped"):
+            await send(f"Item {n} was already sent. Nothing was sent again.")
+            return
+        await send(f"Item {n} was already approved. Retrying the send once; it is never sent twice.")
+    else:
+        await send(f"Approved #{n}. Sending now.")
     outcome = await gmail.execute(n)  # SendOutcome; "sent" only with a Gmail message ID
     await send(cards.render_send(outcome))
 
 
-async def _new_target(text: str, send: Send) -> None:
-    run = _pipeline_fn("run_new_target")
-    if run is None:
-        await send(cards.render_not_connected("Reading job links"))
-        return
-    url = _URL.search(text)
-    role_text = None if url else text.strip()
+async def _skip(n: int, send: Send) -> None:
+    await send(cards.render_skipped(state.skip(n)))
+
+
+async def _new_target(intent: Intent, sender: str, send: Send) -> None:
+    _last_target[sender] = intent
     items = await _run_with_watchdog(
-        run(url=url.group(0) if url else None, role_text=role_text, pasted_text=None,
-            emit=_progress_sender(send)),
-        send,
-    )
+        pipeline.run_new_target(intent, emit=_progress_sender(send)), send)
     for item in items:
         await send(cards.render_review(item))
 
 
 async def _edit(n: int, note: str, send: Send) -> None:
-    run = _pipeline_fn("run_edit")
-    if run is None:
-        await send(cards.render_not_connected("Redrafting"))
-        return
-    item = await _run_with_watchdog(run(item_no=n, note=note, emit=_progress_sender(send)), send)
+    item = await _run_with_watchdog(pipeline.run_edit(n, note, emit=_progress_sender(send)), send)
+    if item.item_no != n:
+        await send(f"New draft is item {item.item_no}. The old item {n} can no longer be approved.")
     await send(cards.render_review(item))
 
 
-async def _setup(text: str, send: Send) -> None:
-    # Parsing GitHub user and resume text is Naman's intents.parse, and run_setup is his pipeline.
-    # Until both exist, say so rather than pretend the ledger was built.
-    await send(cards.render_not_connected("Setup"))
+async def _setup(intent: Intent, send: Send) -> None:
+    if not intent.github_user:
+        await send(cards.render_setup_needs_github())
+        return
+    ledger = await _run_with_watchdog(
+        pipeline.run_setup(intent.github_user, intent.resume_text or "", emit=_progress_sender(send)), send)
+    await send(cards.render_setup(ledger))
+    if not intent.resume_text:
+        await send(cards.render_setup_ask_resume())
+
+
+async def _resume(text: str, send: Send) -> None:
+    profile = db.get_profile()
+    if profile is None or not profile.github_user:
+        await send(cards.render_setup_needs_github())
+        return
+    ledger = await _run_with_watchdog(
+        pipeline.run_setup(profile.github_user, text, emit=_progress_sender(send)), send)
+    await send(cards.render_setup(ledger))
 
 
 async def _dispatch(text: str, sender: str, send: Send) -> None:
-    cleaned = text.strip().lower()
+    stripped = text.strip()
+    cleaned = stripped.lower()
+
+    # Exact, whole-message commands first. Anything else goes through intents.parse.
     if cleaned in ("", "hi", "hello", "hey"):
         await send(cards.render_welcome())
-    elif cleaned in ("help", "?"):
+        return
+    if cleaned in ("help", "?"):
         await send(cards.render_help())
-    elif cleaned == "status":
+        return
+    if cleaned == "status":
         await send(cards.render_status(state.status_rows()))
-    elif cleaned == "approve":
+        return
+    if cleaned == "approve":
         await send(cards.render_approve_needs_number())
-    elif m := _APPROVE.match(cleaned):
+        return
+    if m := _APPROVE.match(stripped):
         await _approve(int(m.group(1)), send)
-    elif m := _SKIP.match(cleaned):
-        await send(cards.render_skipped(state.skip(int(m.group(1)))))
-    elif m := _EDIT.match(text.strip()):
+        return
+    if m := _SKIP.match(stripped):
+        await _skip(int(m.group(1)), send)
+        return
+    if m := _EDIT.match(stripped):
         await _edit(int(m.group(1)), m.group(2).strip(), send)
-    elif cleaned.startswith("setup") or cleaned.startswith("my github"):
-        await _setup(text, send)
-    elif _URL.search(text) or _ROLE_AT.match(text.strip()):
-        await _new_target(text, send)
+        return
+    if m := _RESUME.match(stripped):
+        await _resume(m.group(1).strip(), send)
+        return
+
+    # After a NO_PEOPLE failure, the next free-text message is treated as pasted profile text.
+    if sender in _awaiting_profile and not cleaned.startswith(_NO_PEOPLE_RETRY_WORDS):
+        _awaiting_profile.discard(sender)
+        base = _last_target.get(sender)
+        if base is not None:
+            retry = base.model_copy(update={"pasted_text": stripped})
+            await _new_target(retry, sender, send)
+            return
+
+    try:
+        intent = await intents.parse(stripped)
+    except Exception:
+        log.exception("intent parsing failed")
+        intent = Intent(kind="unknown")
+
+    if intent.kind == "setup":
+        await _setup(intent, send)
+    elif intent.kind == "new_target":
+        await _new_target(intent, sender, send)
+    elif intent.kind == "help":
+        await send(cards.render_help())
     else:
+        # approve, skip and edit never come from free text; they are handled above, exactly.
         await send(cards.render_unknown())
 
 
@@ -166,8 +212,7 @@ async def _dispatch(text: str, sender: str, send: Send) -> None:
 async def handle_text(text: str, sender: str, send: Send) -> None:
     """All logic for one incoming message. Errors become chat messages; never silence."""
     _remember_sender(sender)
-    cleaned = text.strip().lower()
-    if await probes.handle(cleaned, send):  # dev probes run outside the lock
+    if await probes.handle(text.strip().lower(), send):  # dev probes run outside the lock
         return
     lock = _lock_for(sender)
     if lock.locked():
@@ -179,6 +224,8 @@ async def handle_text(text: str, sender: str, send: Send) -> None:
         try:
             await _dispatch(text, sender, send)
         except ColdProofError as err:
+            if err.code == "NO_PEOPLE" and sender in _last_target:
+                _awaiting_profile.add(sender)
             await send(cards.render_error(err))
         except Exception:
             log.exception("handler failed for sender %s", sender)

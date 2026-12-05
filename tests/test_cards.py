@@ -54,7 +54,7 @@ def test_unproven_address_is_hidden(item):
 def test_review_card_reply_line_and_fixture_tag(item):
     text = cards.render_review(item, fixture=True)
     assert text.startswith("[FIXTURE] ")
-    assert "Reply: approve 3 · edit 3 <note> · skip 3" in text
+    assert "Reply approve 3 to send, edit 3 <what to change>, or skip 3." in text
 
 
 def _prove_address(item):
@@ -69,7 +69,7 @@ def test_review_card_masks_address_in_demo_mode(item, monkeypatch):
     text = cards.render_review(item)
     assert "dana.lee@acme.com" not in text
     assert "d***@acme.com" in text
-    assert "labeled test inbox" in text
+    assert "labeled test inbox, not to the real person" in text
 
 
 def test_review_card_shows_address_when_demo_off(item, monkeypatch):
@@ -82,7 +82,8 @@ def test_review_card_shows_address_when_demo_off(item, monkeypatch):
 
 def test_review_card_shows_removed_claim_and_unconfirmed_person(item):
     text = cards.render_review(item)
-    assert 'Removed 1 unproven claim: "expert in Kubernetes" (no code proof)' in text
+    assert "Removed 1 claim we couldn't prove:" in text
+    assert '• "expert in Kubernetes" (no code proof)' in text
     assert "(not confirmed)" in text
 
 
@@ -181,7 +182,7 @@ def test_reply_notice_reply_and_stopped():
     text = cards.render_reply_notice(reply)
     assert "Looks like: wants chat" in text
     stopped = reply.model_copy(update={"state": "stopped", "classification": None})
-    assert "won't contact them again" in cards.render_reply_notice(stopped)
+    assert "stopped this one for good" in cards.render_reply_notice(stopped)
 
 
 def test_static_copy_has_no_outcome_words():
