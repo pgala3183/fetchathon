@@ -111,3 +111,20 @@ def test_variants_and_names():
 def test_company_suffix_stripped_from_title():
     assert people._verified_title("Technical Recruiting Lead - Stripe", "Technical Recruiting Lead - Stripe", "x", "Stripe") \
         == "Technical Recruiting Lead"
+
+
+async def test_org_like_names_and_name_titles_are_not_people(monkeypatch):
+    serper = {"organic": [
+        {"title": "Anthropic Recruiting - Recruiter (AI Research) - Anthropic", "link": "https://x.test/1",
+         "snippet": "Anthropic Recruiting is hiring at Anthropic"},
+        {"title": "Jeff Hu - Jeff Hu", "link": "https://x.test/2", "snippet": "Jeff Hu works at Anthropic"},
+        {"title": "Dave Orr - Head of Safeguards - Anthropic", "link": "https://x.test/3", "snippet": "Dave Orr, Anthropic"}]}
+    monkeypatch.setattr(net, "TRANSPORT", httpx.MockTransport(lambda r: httpx.Response(200, json=serper)))
+    llm_with(monkeypatch, [
+        {"index": 0, "full_name": "Anthropic Recruiting", "title": "Recruiter", "relevance_note": "x"},
+        {"index": 1, "full_name": "Jeff Hu", "title": "Jeff Hu", "relevance_note": "x"},
+        {"index": 2, "full_name": "Dave Orr", "title": "Head of Safeguards", "relevance_note": "x"}])
+    found = await people.find_people(make_role(company="Anthropic"))
+    assert [p.full_name for p in found] == ["Jeff Hu", "Dave Orr"]
+    assert found[0].title == "Team member" and found[1].title == "Head of Safeguards"
+    assert not people.looks_like_person("Anthropic Recruiting", "Anthropic")

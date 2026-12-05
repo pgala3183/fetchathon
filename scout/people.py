@@ -25,6 +25,10 @@ MAX_PEOPLE = 3
 MAX_CANDIDATES = 24
 PASTE_URL = "user-paste://{n}"
 _HONORIFICS = {"dr", "mr", "mrs", "ms", "mx", "prof", "professor", "sir"}
+# words that make a "name" an org or a mailbox rather than a person
+_NOT_A_NAME = {"recruiter", "recruiting", "recruitment", "recruiters", "talent", "careers", "career", "hiring", "team",
+               "jobs", "hr", "staff", "department", "support", "info", "contact", "admin", "office", "engineering",
+               "company", "inc", "llc", "ltd", "corp"}
 _NAME_SUFFIX = {"jr", "sr", "ii", "iii", "iv", "phd", "md", "mba", "cpa"}
 
 
@@ -65,6 +69,14 @@ def name_in_text(name: str, text: str) -> bool:
     toks = name_tokens(name)
     hay = set(re.findall(r"[a-z]+", fold(text)))
     return len(toks) >= 2 and all(t in hay for t in toks)
+
+
+def looks_like_person(name: str, company: str) -> bool:
+    toks = name_tokens(name)
+    if len(toks) < 2 or len(toks) > 5 or any(len(t) < 2 for t in toks[:1]):
+        return False
+    company_toks = {fold(t) for t in re.findall(r"[A-Za-z0-9]+", company)}
+    return not any(t in _NOT_A_NAME or t in company_toks for t in toks)
 
 
 def name_variants(full_name: str) -> list[str]:
@@ -183,13 +195,16 @@ def build_people(role: RoleInfo, candidates: list[search.WebResult], ranked: lis
         if not name_in_text(cleaned, text):                 # the name is not in that result: drop
             log.info("dropped person: name not in snippet")
             continue
+        if not looks_like_person(cleaned, role.company):    # "Anthropic Recruiting" is an org, not a person
+            log.info("dropped person: not a personal name")
+            continue
         if not any(t in fold(text + " " + result.url) for t in _company_tokens(role.company)):
             continue                                        # a person at another company
         key = " ".join(name_tokens(cleaned))
         if key in names:
             continue
         names.add(key)
-        title = _verified_title(str(entry.get("title") or ""), text, result.title, role.company)
+        title = _verified_title(str(entry.get("title") or ""), text, result.title, role.company, cleaned)
         out.append(Person(full_name=cleaned, title=title, source_url=result.url,
                           relevance_note=str(entry.get("relevance_note") or "")[:200],
                           name_variants=name_variants(cleaned), rank=len(out) + 1))
@@ -203,15 +218,19 @@ def _company_tokens(company: str) -> list[str]:
     return [fold(t) for t in company_tokens(company) if len(t) >= 2]
 
 
-def _verified_title(claimed: str, text: str, result_title: str, company: str = "") -> str:
+def _verified_title(claimed: str, text: str, result_title: str, company: str = "", name: str = "") -> str:
     claimed = re.sub(r"\s*[-–|·,]\s*(?:" + "|".join(re.escape(c) for c in [company] if c) + r")\s*$", "", claimed.strip(),
                      flags=re.I)[:100] if company else claimed.strip()[:100]
     words = [w for w in re.findall(r"[a-z]{4,}", fold(claimed))]
     hay = fold(text)
-    if claimed and words and all(w in hay for w in words):
+    if claimed and words and all(w in hay for w in words) and not set(name_tokens(claimed)) <= set(name_tokens(name)):
         return claimed
     parts = [p.strip() for p in re.split(r"\s[-–|·]\s", result_title) if p.strip()]
-    return (parts[1] if len(parts) > 1 else "Team member")[:100]
+    for part in parts[1:]:                       # the first part is the name; a later part must not be one
+        if not re.fullmatch(r"[A-Za-z .'\-]{2,40}", part) or len(part.split()) > 3 or re.search(
+                r"(?i)engineer|manager|head|director|lead|recruit|talent|vp|chief|founder|scientist|analyst|partner", part):
+            return part[:100]
+    return "Team member"
 
 
 _SYSTEM_PASTE = ("From this pasted profile text, return JSON {\"full_name\": str, \"title\": str} for the person "

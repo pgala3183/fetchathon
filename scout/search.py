@@ -65,7 +65,7 @@ async def tavily_search(query: str, *, stage: Stage = "role", topic: str = "gene
         try:
             r = await net.request(c, "POST", f"{TAVILY}/search", json=payload,
                                   headers={"Authorization": f"Bearer {key}"})
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, OSError) as exc:
             raise _unavailable(stage, "Web") from exc
     if r.status_code != 200:
         log.warning("tavily search error", extra={"status": r.status_code})
@@ -90,7 +90,7 @@ async def tavily_extract(urls: list[str], *, stage: Stage = "email") -> dict[str
         try:
             r = await net.request(c, "POST", f"{TAVILY}/extract", json={"urls": urls},
                                   headers={"Authorization": f"Bearer {key}"})
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, OSError) as exc:
             raise _unavailable(stage, "Web") from exc
     if r.status_code != 200:
         log.warning("tavily extract error", extra={"status": r.status_code})
@@ -108,7 +108,7 @@ async def serper_search(query: str, *, num: int = 10) -> list[WebResult]:
         try:
             r = await net.request(c, "POST", SERPER, json={"q": query[:300], "num": num},
                                   headers={"X-API-KEY": key})
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, OSError) as exc:
             raise _unavailable("people", "People") from exc
     if r.status_code != 200:
         log.warning("serper error", extra={"status": r.status_code})
