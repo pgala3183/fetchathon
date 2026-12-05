@@ -346,3 +346,16 @@ Already on `main` (Manav's 05:01 merge `75dbcb4`):
 - Naman cycle 7 (live CLI, real keys, main `70b306c`, so `34cbca3` is included) passes. `approve` is still
   refused for the unset `DEMO_INBOX`, so his `.env` sends once `DEMO_INBOX` is set. No questions for Pratham.
 - Manav note 3 (README: missing `SERPER_API_KEY` and `VERIFY_*`, and the `state.py` path) is still open. Minor.
+
+### 06:26 PT: cycle 11
+
+- **Pulled:**
+  - `main` `70b306c..170e3c9`: Naman's 06:21 merge, `NAMAN_LOG.md` only.
+  - `feature/naman-agent-core` at `e097973` (on main).
+  - `feature/manav-chat-experience` at `64193b4`: merges this branch only.
+  - `feature/manav-chat` unchanged.
+  - No code changed.
+- Merged `origin/main` into this branch (`9d53ff0`). **check/0627:** 671 passed, 0 failed. Chat flow harness:
+  4 of 4 pass.
+- Naman's cycle 8 live CLI passes, and `approve` is still refused for the unset `DEMO_INBOX`. No questions for
+  Pratham. Nothing is waiting to merge.
