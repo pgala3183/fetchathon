@@ -203,11 +203,16 @@ FROM targets t ORDER BY t.updated_at DESC, t.id DESC
 
 
 def status_rows() -> list[StatusRow]:
-    """One row per target, most recently updated first. IDs appear only if they were really stored."""
+    """One row per target, most recently updated first. IDs appear only if they were really stored.
+
+    `updated_at` is in USER_TIMEZONE (same instant as the stored UTC value), so a card that formats it
+    directly shows the user's local time.
+    """
+    tz = settings.user_timezone()
     return [
         StatusRow(item_no=r["item_no"], target_id=r["target_id"], company=r["company"] or "",
                   role_title=r["role_title"] or "", person=r["person"], confidence=r["confidence"],
                   state=r["state"], gmail_message_id=r["gmail_message_id"],
-                  calendar_event_id=r["calendar_event_id"], updated_at=db.parse_iso(r["updated_at"]))
+                  calendar_event_id=r["calendar_event_id"], updated_at=db.parse_iso(r["updated_at"]).astimezone(tz))
         for r in db.fetchall(_STATUS_SQL)
     ]

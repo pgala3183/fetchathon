@@ -1,0 +1,163 @@
+# PRATHAM_LOG: backend maintenance (Dec 5, 04:04 to 09:30 PT)
+
+Branch: `feature/pratham-backend-integrations`. Manav's agent is the only one that merges into `main`.
+Each cycle: fetch, merge `origin/main` into this branch, merge Naman's and Manav's branches into a local
+`check/<HHMM>` (never pushed), run the full `pytest` and the chat flow, fix Pratham's files only, log the rest.
+
+## Summary at 9:30 AM PT
+
+_Written at 9:30._
+
+## Waiting for Manav's agent to merge into main
+
+| Commit | What | Tests |
+| --- | --- | --- |
+| `95db7ec` | `state.status_rows()` returns `updated_at` in `USER_TIMEZONE`. Before, the status card showed UTC as local time (12:09 instead of 04:09 PT). | `tests/test_state.py::test_status_rows_updated_at_is_user_local_time` |
+
+## Who calls Pratham's code, and how (from main at `f7fcd90`)
+
+**Manav (chat layer)**
+
+| Where | Call | Arguments |
+| --- | --- | --- |
+| `concierge/agent.py:66` | `db.save_profile(asi_sender=sender)` | every incoming message; only that field changes |
+| `concierge/agent.py:101` | `state.approve(n)` | `n: int` from `approve N`; `UNKNOWN_ITEM` raised only if item N never existed |
+| `concierge/agent.py:106` | `await gmail.execute(n)` | no services passed, so the real Google client is built (`secrets/token.json`) |
+| `concierge/agent.py:148` | `state.status_rows()` | none |
+| `concierge/agent.py:154` | `state.skip(n)` | `n: int` |
+| `concierge/agent.py:237` | `await scheduler.tick()` | every 30 s from `attach_reply_poller`; a `ColdProofError` is logged once per code |
+| `concierge/agent.py:248` | `db.get_profile()` | reads `asi_sender` to deliver reply notices |
+| `concierge/cards.py:111` | `guard.assert_address_allowed(email.address)` | before an address is shown; on failure the card says "address hidden" |
+| `concierge/cards.py:24` | `settings.demo_mode()`, `settings.mask_address(addr)` | card masking in demo mode |
+| `main.py:50` | `db.get_conn()` | creates the schema at start |
+
+`feature/manav-chat` at `ee3a5cd` (not on main yet) makes the same calls, at `agent.py:69, 100, 111, 116, 167,
+284, 295` and `cards.py:125`. It adds `db.get_profile()` at `agent.py:146`, for `resume: ...`. `_approve` now uses
+`result.message` and `result.state` to decide whether an already-approved item was sent (see Manav note 1).
+
+**Naman (pipeline, evidence, replies)**
+
+| Where | Call | Arguments |
+| --- | --- | --- |
+| `pipeline.py:203` | `await fetch_posting(url, role_text)` | one of them set: `url: str` or `role_text: "Role at Company"` |
+| `pipeline.py:208` | `state.create_target(role)` | `RoleInfo` from `read_role` |
+| `pipeline.py:82` | `state.transition(target_id, s, actor="pipeline", detail=...)` | `researched`, `contact_found`, `drafted` / `awaiting_review` (detail `item_no`) |
+| `pipeline.py:87` | `state.transition(target_id, "failed", actor="pipeline", detail={"code": ...})` | on any `ColdProofError`; an illegal transition is caught |
+| `pipeline.py:122` | `db.save_profile(github_user=..., resume_text=... or None)` | setup |
+| `pipeline.py:149-154` | `db.find_target_by_url(url)`, `db.get_target_state(id)`, `db.get_review_item(id)` | dedupe a pasted link |
+| `pipeline.py:226` | `db.save_people(target_id, people)` | returns contact ids in the same order |
+| `pipeline.py:235` | `await find_email(person, role, LLMAddressExtractor())` | up to `MAX_PEOPLE_TRIED` people; no `verifier`, so `verify.get_backend()` applies |
+| `pipeline.py:242` | `save_outcome(contact_id, outcome)` | returns `email_id` or `None` |
+| `pipeline.py:255, 286` | `db.save_draft(target_id, email_id, checked, contact_id=, warnings=, recruiting_fallback=)` | new target and `edit N` |
+| `pipeline.py:288` | `db.supersede_draft(item_no)` | after the edited draft is saved |
+| `pipeline.py:152, 274` | `db.fetchone(...)` on `drafts` | reads `superseded`, `skipped`, `kind`, `email_id`, `contact_id` directly |
+| `pipeline.py` | `finder.score.rank(confidence)` | picks the best outcome |
+| `evidence/ledger.py:228` | `db.save_ledger(result)` | `LedgerResult` |
+| `pipeline.py`, `mailroom/replies.py` | `db.load_ledger()`, `db.get_profile()`, `db.get_role(target_id)` | read-only |
+| `finder/extract.py:143, 190` | `provenance.record_page(url, text)` | every fetched page before an address from it is returned |
+| `scout/research.py:173, 216` | `provenance.record_page(posting.url, posting.raw_text)`, `record_page(r.url, title + snippet)` | |
+| `scout/people.py:132` | `provenance.record_page(paste_url, pasted_text)` | user-pasted text |
+| `llm.py`, `scout/search.py`, `evidence/github.py`, `scout/research.py` | `net.client(timeout)`, `net.request(c, method, url, ...)`, `settings.env_str(...)`, `settings.user_timezone()` | shared HTTP client and env |
+
+**Pratham's code calling Naman's** (checked against the real functions, signatures match):
+`finder.pipeline.find_email` calls `extractor.find_person_addresses(person, role)` and
+`extractor.collect_domain_addresses(role)`. `mailroom.scheduler.TeamBrain` calls
+`mailroom.replies.classify(reply)`, `draft_response(reply, label, slots)`, `draft_followup(target_id)` and
+`writer.checker.check(raw, ledger, role)`.
+
+## Mismatches (logged, not changed)
+
+- The maintenance brief says `coldproof/contracts.py`. In the repo it's `contracts.py` at the root, as in
+  BUILD_SPEC section 9. Not edited.
+- The brief says `feature/manav-chat-experience`. Manav's branch is `feature/manav-chat` (his handoff explains
+  why). I use `feature/manav-chat`.
+- There was no chat CLI script on main. Manav's `scripts/chat_cli.py` (on `feature/manav-chat`, `ee3a5cd`) now
+  runs `handle_text` locally. That needs real keys for setup and job links. So each cycle also runs a local
+  harness that calls `concierge.agent.handle_text` with Naman's fake world (`tests/test_pipeline.py::world`)
+  plus the Gmail and Calendar fakes. Nothing real is sent.
+
+## Notes for Naman/Manav
+
+**Manav**
+
+1. **OPEN (found 04:14): `approve N` after a failed follow-up or reply send says "already sent", but nothing
+   was sent.** `concierge/agent.py:_approve` (`ee3a5cd`) decides "sent" from `result.state`, the target's
+   state. A follow-up's target is already `sent`, and a reply's is `replied`, before that item goes out.
+   Reproduced through chat with Gmail returning 400 on the follow-up:
+   - `approve 2` → "Not sent. Gmail returned an error: Gmail rejected the email (400): Invalid To header. Your
+     draft is still approved; type `approve 2` to retry."
+   - `approve 2` again → "Item 2 was already sent. Nothing was sent again." Gmail sent count stays 1: the
+     follow-up never goes out, and chat claims it did, which breaks the honest-states rule.
+
+   Suggested fix: for an already-approved item, don't look at `result.state`. Call `await gmail.execute(n)`
+   and render the outcome. `send_approved` is idempotent:
+   - an item that was already sent returns its stored `sent` result and Gmail ID, and is never re-sent;
+   - a send that failed before reaching Gmail is retried;
+   - an in-flight or ambiguous send is refused ("check Sent").
+
+   For the "already sent" wording, check `outcome.send.status == "sent"` together with the message row
+   `db.fetchone("SELECT send_status FROM messages WHERE draft_id = ? AND direction = 'out'", (n,))` read before
+   the call.
+2. Resolved in `ee3a5cd` (cycle 1 notes 1 to 4), not on main yet:
+   - `setup` is wired to `intents.parse` and `pipeline.run_setup`; it runs through chat.
+   - The two out-of-date `test_agent_flow` tests were rewritten and pass.
+   - `MAX_PROGRESS_LINES` is now 12, so "Draft ready" shows.
+   - `render_status` converts to `user_timezone()` itself (harmless with `95db7ec`).
+
+**Naman**
+
+1. **`evidence/github.py:74` crashes on Windows.** `strftime("%-I:%M %p %Z")` raises `ValueError: Invalid format
+   string` there (`%-I` is glibc/macOS only). It fails `tests/test_ledger.py::test_rate_limit_mentions_reset`,
+   and a real GitHub rate limit would turn into an INTERNAL error instead of the reset-time message. Suggested
+   fix: `when.astimezone(tz).strftime("%I:%M %p %Z").lstrip("0")`.
+
+## Cycle log
+
+### 04:04 to 04:12 PT: cycle 1
+
+- **Pulled:** `main` `cbf975d..f7fcd90`. That brings in Manav's PR #1 (`9708099`, `1ca1d95`, merge `d974d72`)
+  and Naman's work (`8cba506`, merge `f7fcd90`). `feature/naman-agent-core` and `feature/manav-chat` are both
+  already contained in main.
+- Created `feature/pratham-backend-integrations` from `origin/main` and local `check/0406` (merges were
+  no-ops). Installed the pinned `uagents==0.25.5` / `uagents-core==0.4.9` into the venv; the agent tests
+  import them.
+- **pytest on check/0406:** 362 passed, 3 failed. All 3 failures are in others' code (see the notes above):
+  - `test_agent_flow` ×2: out-of-date tests
+  - `test_ledger::test_rate_limit_mentions_reset`: `%-I` on Windows
+- **Chat flow (fakes) passes:**
+  - `setup` through chat replies "not connected", so the harness ran `pipeline.run_setup` directly.
+  - Pasting a job link gives 8 progress lines and review card #1: Dana Lee, VERY HIGH, address masked
+    `d***@acme.com`, and the guard passes.
+  - `approve 1` replies "Sent ✓". The email went to `DEMO_INBOX` with the `[ColdProof demo → ...]` subject tag
+    and the state is `sent`. A second `approve 1` sends nothing.
+  - `status` shows `sent (…ut0001)`.
+  - A reply on the thread → `tick` → classified `wants_chat` → a reply draft (#2) offering 3 slots.
+    `approve 2` sends it threaded and creates the Calendar event with `sendUpdates=none`; the state is
+    `chat_booked`.
+  - Follow-up path: no reply for 9 days → `followup_due` (#2) → approved and sent threaded with the demo tag.
+    A second tick gives no second follow-up.
+- **Pratham's bug found and fixed:** the status time was UTC (`95db7ec`, test added). Full suite after the
+  fix: 363 passed, 3 failed (the same 3, in others' code).
+- **Pushed:** `feature/pratham-backend-integrations`. **Manav's agent should merge `95db7ec` into main.**
+
+### 04:12 to 04:20 PT: cycle 2
+
+- **Pulled:** `feature/manav-chat` `1ca1d95..ee3a5cd`. That commit wires the real pipeline into chat and adds
+  `scripts/chat_cli.py`. `main` and `feature/naman-agent-core` are unchanged at `f7fcd90`.
+  `feature/manav-chat-experience` doesn't exist.
+- Merging `origin/main` into this branch was a no-op. Built local `check/0412`: this branch plus both
+  teammates' branches.
+- **pytest on check/0412:** 376 passed, 1 failed. The failure is `test_ledger::test_rate_limit_mentions_reset`,
+  Naman's `%-I` on Windows, still open.
+- **Chat flow, all through chat (fakes):**
+  - `my github is demo` + resume → "Your proof list is ready" (3 citations).
+  - Job link → 9 progress lines and card #1, address masked `d***@acme.com`.
+  - `approve 1` → "Sent ✓" to `DEMO_INBOX`.
+  - `status` → `sent (…ut0001)`, `Dec 05 04:14` local time.
+  - A reply → `wants_chat` draft → approved → `chat_booked` with the Calendar event.
+  - The follow-up path sends once.
+  - **New bug, Manav's file:** retrying a failed follow-up send is answered "already sent" (Manav note 1).
+- `scripts/chat_cli.py` smoke test (scratch DB, no keys) passes: `hi`, `status`, `approve 7`, `skip 7` each
+  answer correctly.
+- **Pratham's code:** no new breaks. Nothing new to push except this log. `95db7ec` is still waiting for
+  Manav's agent to merge it.
