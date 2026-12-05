@@ -97,15 +97,18 @@ def _progress_sender(send: Send) -> Callable[[ProgressEvent], Awaitable[None]]:
 
 # ---------- command handlers ----------
 async def _approve(n: int, send: Send) -> None:
+    # "Already sent" is decided by this draft's own outbound message row, not by the target's state:
+    # a follow-up or reply can be sent while its target is already sent or replied.
+    prior = db.fetchone("SELECT send_status FROM messages WHERE draft_id = ? AND direction = 'out'", (n,))
+    if prior is not None and prior["send_status"] == "sent":
+        await send(f"Item {n} was already sent. Nothing was sent again.")
+        return
     result = state.approve(n)  # sync; raises ColdProofError(UNKNOWN_ITEM) for an unknown number
     if not result.ok:
         await send(cards.render_refusal(result))
         return
-    if result.message.startswith("Item") and "already" in result.message:
-        if result.state in ("sent", "replied", "chat_booked", "closed", "stopped"):
-            await send(f"Item {n} was already sent. Nothing was sent again.")
-            return
-        await send(f"Item {n} was already approved. Retrying the send once; it is never sent twice.")
+    if result.message.startswith("Item") and "already approved" in result.message:
+        await send(f"Item {n} was already approved. Retrying the send; gmail.execute never sends it twice.")
     else:
         await send(f"Approved #{n}. Sending now.")
     outcome = await gmail.execute(n)  # SendOutcome; "sent" only with a Gmail message ID

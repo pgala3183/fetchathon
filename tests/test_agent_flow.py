@@ -54,6 +54,12 @@ def _fake_gmail(monkeypatch, status="sent", message_id="18f3a9c0deadbeefa1b2c3",
         calls.append(item_no)
         row = db.fetchone("SELECT target_id FROM drafts WHERE id = ?", (item_no,))
         if status == "sent" and message_id:
+            # Same rows the real gmail.send_approved writes: the outbound message, then the state move.
+            with db.transaction() as conn:
+                conn.execute(
+                    "INSERT INTO messages (draft_id, gmail_message_id, thread_id, send_status, direction,"
+                    " recipient, body_text, sent_at) VALUES (?, ?, 't1', 'sent', 'out', 'demo@example.test',"
+                    " '', ?)", (item_no, message_id, db.now_iso()))
             state.transition(row["target_id"], "sent", actor="gmail",
                              detail={"item_no": item_no, "gmail_message_id": message_id})
         return SendOutcome(
@@ -181,6 +187,19 @@ async def test_failed_send_never_claims_sent(monkeypatch):
     messages = await _chat(f"approve {item_no}")
     assert "Sent ✓" not in messages[1]
     assert messages[1].startswith("Not sent.")
+
+
+@pytest.mark.asyncio
+async def test_retry_after_failed_send_calls_gmail_again(monkeypatch):
+    """Regression (Pratham's note): a failed send must be retried, not reported as already sent."""
+    _, item_no = seed_item()
+    first = _fake_gmail(monkeypatch, status="failed", message_id=None, error="timeout")
+    await _chat(f"approve {item_no}")
+    second = _fake_gmail(monkeypatch)
+    messages = await _chat(f"approve {item_no}")
+    assert first == [item_no] and second == [item_no]
+    assert "already sent" not in messages[0]
+    assert "Sent ✓" in messages[1]
 
 
 @pytest.mark.asyncio
