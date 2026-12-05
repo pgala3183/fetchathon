@@ -203,3 +203,11 @@ def test_status_rows_show_only_stored_ids():
     assert rows[t1].item_no == i1 and rows[t1].person == "Priya Raman" and rows[t1].confidence == "high"
     assert rows[t2].gmail_message_id is None and rows[t2].calendar_event_id is None
     assert rows[t2].company == "Beta"
+
+
+def test_status_rows_updated_at_is_user_local_time(monkeypatch):
+    monkeypatch.setattr(db, "utcnow", lambda: utc(2026, 12, 5, 12, 9))     # 04:09 in Los Angeles
+    t1, _ = seed_item()
+    (row,) = [r for r in state.status_rows() if r.target_id == t1]
+    assert row.updated_at == utc(2026, 12, 5, 12, 9)                          # same instant
+    assert f"{row.updated_at:%b %d %H:%M}" == "Dec 05 04:09"                  # what the status card prints
