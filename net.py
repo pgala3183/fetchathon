@@ -38,7 +38,7 @@ async def request(c: httpx.AsyncClient, method: str, url: str, *, retries: int =
         last = attempt == attempts - 1
         try:
             response = await c.request(method, url, **kwargs)
-        except (httpx.TimeoutException, httpx.TransportError) as exc:
+        except (httpx.TimeoutException, httpx.TransportError, OSError) as exc:   # OSError covers raw ssl.SSLError / resets
             if last:
                 raise
             log.warning("http retry", extra={"url": url.split("?")[0], "error": type(exc).__name__})

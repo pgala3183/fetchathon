@@ -78,7 +78,7 @@ async def _get(c: httpx.AsyncClient, path: str, *, params: Optional[dict[str, An
                allow_404: bool = False) -> Optional[Any]:
     try:
         r = await net.request(c, "GET", f"{API}{path}", params=params, headers=_headers())
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, OSError) as exc:
         raise ColdProofError("evidence", "GITHUB_UNAVAILABLE",
                              "I couldn't reach GitHub. Try again in a minute.", retryable=True) from exc
     if r.status_code == 403 and r.headers.get("x-ratelimit-remaining") == "0" or r.status_code == 429:

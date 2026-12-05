@@ -130,7 +130,7 @@ async def _homepage_confirms(domain: str, company: str) -> bool:
     try:
         async with net.client(10.0) as c:
             r = await net.request(c, "GET", f"https://{domain}/", retries=0)
-    except httpx.HTTPError:
+    except (httpx.HTTPError, OSError):
         return False
     if r.status_code != 200 or search.registrable_domain(str(r.url.host)) != domain:
         return False

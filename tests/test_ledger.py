@@ -184,3 +184,25 @@ async def test_readme_lines_never_prove_a_skill(monkeypatch):
     with pytest.raises(ColdProofError) as exc:
         await ledger.build_ledger("demo", "")
     assert exc.value.code == "NO_EVIDENCE"
+
+
+async def test_raw_tls_error_is_retried_then_reported_not_crashed(monkeypatch):
+    import ssl
+    calls = []
+
+    def flaky(request):
+        calls.append(request.url.path)
+        if len(calls) == 1:
+            raise ssl.SSLError("bad record mac")          # not wrapped by httpx
+        return github_handler(request)
+    monkeypatch.setattr(net, "TRANSPORT", httpx.MockTransport(flaky))
+    fake_llm(monkeypatch, GOOD)
+    result = await ledger.build_ledger("demo", "")
+    assert len(result.items) == 3 and len(calls) > 1      # first call failed, retry worked
+
+    def always(request):
+        raise ssl.SSLError("bad record mac")
+    monkeypatch.setattr(net, "TRANSPORT", httpx.MockTransport(always))
+    with pytest.raises(ColdProofError) as exc:
+        await ledger.build_ledger("demo", "")
+    assert exc.value.code == "GITHUB_UNAVAILABLE" and exc.value.retryable
