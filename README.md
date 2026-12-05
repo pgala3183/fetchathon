@@ -27,9 +27,31 @@ Nothing is sent until you type `approve N`.
 2. Paste a job link, or type "Backend Engineer at Acme". You get a review card.
 3. `approve N` sends item N. `edit N <note>` redrafts it. `skip N` drops it. `status` lists everything.
 
+## Architecture
+
+```
+ASI:One chat
+   │  Chat Protocol (uAgents, Agentverse mailbox)
+   ▼
+main.py  ──►  concierge/   chat handler, cards, commands, reply notices
+                  │
+                  ├──►  pipeline.py   setup, new target, edit (LLM via llm.py)
+                  │        ├── scout/    job posting, people search, nicknames
+                  │        ├── finder/   address verification, confidence, guard
+                  │        ├── evidence/ GitHub ledger: every claim → a real line
+                  │        └── writer/   draft and checker (unproven claims removed)
+                  │
+                  ├──►  mailroom/     Gmail send, scheduler, reply check, Calendar
+                  └──►  db.py, state.py   SQLite state machine (honest states)
+```
+
+The chat layer never talks to Gmail or GitHub directly. Commands reach the backend only through `pipeline`, `state`, `mailroom.gmail`, and `mailroom.scheduler`.
+
 ## Status
 
-This is a hackathon build. Working on the agent side: Chat Protocol, a registered Agentverse mailbox, and the command handlers. The research pipeline (GitHub ledger, job-posting reader, email finder, Gmail send) is being integrated by the team. Where that code is missing, the agent says so and marks fixture output with `[FIXTURE]`.
+Built and tested end to end in a fake world: setup, job link, review card, `approve`, `edit`, `skip`, `status`, send honesty, and reply notices. The live pieces (GitHub, LLM, Tavily search, Gmail and Calendar sign-in) need keys and a one-time Google sign-in before they run for real.
+
+Output built from test fixtures is marked `[FIXTURE]`. Fixtures are off unless `COLDPROOF_FIXTURES=1`.
 
 ## Run it
 
@@ -42,17 +64,27 @@ cp .env.example .env     # fill in values; never commit .env
 ./.venv/bin/python main.py
 ```
 
-Required in `.env`: `AGENT_SEED`, `AGENTVERSE_API_KEY`. Optional: `AGENT_PORT` (default 8001), `DEMO_MODE`, `DEMO_INBOX`, `MAX_EMAILS_PER_DAY`.
+Required in `.env` to run the agent: `AGENT_SEED`, `AGENTVERSE_API_KEY`.
+
+For the research pipeline: `LLM_PROVIDER` (`asi1` with `ASI1_API_KEY`, or `anthropic` with `ANTHROPIC_API_KEY`), `TAVILY_API_KEY`, `GITHUB_TOKEN`, and `GOOGLE_CLIENT_SECRET_FILE` for Gmail and Calendar (one-time sign-in).
+
+Safety switches: `DEMO_MODE=true` with `DEMO_INBOX` (every send goes to that inbox), `SEND_ENABLED` (sending is off unless true), `MAX_EMAILS_PER_DAY`, `COLDPROOF_FIXTURES` (off by default), `LOG_LEVEL`. Optional: `AGENT_PORT` (default 8001).
 
 On startup, the agent prints its address and an Agentverse inspector link. It registers itself as a mailbox agent using `AGENTVERSE_API_KEY`.
 
 ## Test
 
 ```bash
-./.venv/bin/python -m py_compile main.py concierge/*.py
+./.venv/bin/python -m pytest -o addopts="" -q
 ```
 
-Unit and flow tests (`tests/test_cards.py`, `tests/test_agent_flow.py`) are not written yet.
+The suite covers the chat flow (`tests/test_agent_flow.py`), the cards and their honesty rules (`tests/test_cards.py`), and the backend (state, pipeline, guard, Gmail, scheduler). Tests use a temporary database per test and never send real email.
+
+Try the chat without ASI:One, using a scratch database:
+
+```bash
+./.venv/bin/python scripts/chat_cli.py    # type 'quit' to exit
+```
 
 ## Team
 
