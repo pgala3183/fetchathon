@@ -1,0 +1,39 @@
+# MANAV_LOG (chat layer, integration cycles)
+
+Branch: `feature/manav-chat-experience`. Main merges only in my slot (:00 and :30 PT), only when the full suite passes and the chat flow works.
+
+## Cycle 3 · 04:16 to 04:25 PT (Sat Dec 5)
+
+**Pulled**
+- `origin/main` unchanged at `f7fcd90` (Naman's merge of `8cba506`).
+- `origin/feature/naman-agent-core` unchanged at `f7fcd90`; already in main.
+- `origin/feature/pratham-backend-integrations`: `95db7ec` (status `updated_at` in user time zone), plus PRATHAM_LOG commits `993235b`, `8dd740a`. Changed `concierge/state.py` and `tests/test_state.py`.
+
+**Fixes (my files)**
+- `concierge/agent.py` `_approve`: "already sent" is now decided by this draft's own outbound `messages` row (`send_status = 'sent'`), not by the target's state. Failed follow-up and reply sends are retried through `gmail.execute`, which is idempotent (`mailroom/gmail.py`, `send_approved`). This fixes Pratham's OPEN note 1.
+- Regression test `test_retry_after_failed_send_calls_gmail_again` added. `_fake_gmail` now writes the same `messages` row as the real backend on success.
+
+**Fixes (others' files, logged)**
+- `tests/test_mailroom.py::test_default_brain_before_naman_lands_reports_reply_without_draft` (Pratham's). Its premise is gone: Naman's brain has landed, so the reply is classified and gets draft item 2. Changed the assertion from `classification is None and item_no is None` to `classification is not None and item_no is not None`. Judgment call, reported to Pratham. Pratham should confirm or rename the test.
+
+**Tests**
+- Feature branch merged with Pratham's branch and Naman's branch (`check/0420`, local only): **378 passed, 0 failed**.
+- `tests/test_agent_flow.py` + `tests/test_cards.py`: 46 passed.
+- Chat CLI smoke (`scripts/chat_cli.py`, scratch DB): `hi`, `status`, `approve 99`, `skip 99` answer correctly.
+- Chat flow with real keys (setup, real job link, real Gmail): **not run**. It needs GitHub, LLM, Tavily and `secrets/token.json`. The same flow is covered by the fake-world tests above.
+
+**Merged to main:** not yet. Waiting for the 04:30 slot. Plan: re-fetch, merge `origin/main` if it moved, re-run the suite, then `git push origin HEAD:main` (fast-forward only).
+
+**Final product gate (run so far)**
+| Step | Result |
+| --- | --- |
+| Chat ack, welcome, status, error copy | VERIFIED PASS (CLI smoke and fake-world tests) |
+| setup -> job link -> review card -> approve -> status | VERIFIED PASS in fake world (`tests/test_agent_flow.py`); BLOCKED live (needs keys) |
+| Gmail send to DEMO_INBOX with message ID | BLOCKED (needs `secrets/token.json`) |
+| Teammate reply -> reply notice -> calendar proposal | BLOCKED live; covered by Pratham's tests in fake world |
+| ASI:One | BLOCKED (needs user sign-in in ASI:One) |
+
+**Notes for others**
+- Pratham: please confirm the test change in `tests/test_mailroom.py` (see above). Also confirm that `approve` on a failed reply now retries (`tests/test_agent_flow.py::test_retry_after_failed_send_calls_gmail_again`).
+- Naman: `tests/test_pipeline.py` world is used by Pratham's check harness, no change needed from me.
+- Pratham's branch name `feature/pratham-backend-integrations` and mine `feature/manav-chat-experience` are both on origin.
