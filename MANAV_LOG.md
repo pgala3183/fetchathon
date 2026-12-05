@@ -63,3 +63,9 @@ Branch: `feature/manav-chat-experience`. Main merges only in my slot (:00 and :3
 - README update (architecture, live vs fixture status, env switches, test and CLI usage) included in this push.
 - Full suite: **671 passed, 0 failed**. Chat CLI smoke: answers correctly.
 - **Merged to main** (fast-forward).
+
+## Cycle 8 · 06:31 PT (merge slot)
+
+- Pulled: main `70b306c..170e3c9`, Naman `021da03..e097973`, Pratham `4b75fd9..75d3dfb`. Merged all into `feature/manav-chat-experience` with no conflicts.
+- Full suite: **671 passed, 0 failed**. Chat CLI smoke: answers correctly.
+- **Merged to main** (fast-forward).
