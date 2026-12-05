@@ -7,8 +7,7 @@ from __future__ import annotations
 import base64
 import time
 from datetime import datetime, timezone
-from email import message_from_bytes
-from email.message import EmailMessage
+from email import message_from_bytes, policy
 from typing import Any, Callable, Optional
 
 from contracts import (
@@ -199,7 +198,7 @@ class FakeGmailService:
         if self.send_error is not None:
             raise self.send_error
         raw = base64.urlsafe_b64decode(body["raw"] + "=" * (-len(body["raw"]) % 4))
-        parsed = message_from_bytes(raw)
+        parsed = message_from_bytes(raw, policy=policy.default)
         self._n += 1
         msg_id = f"out{self._n:04d}"
         thread_id = body.get("threadId") or f"thr{self._n:04d}"
