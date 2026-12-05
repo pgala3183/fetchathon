@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -9,6 +10,7 @@ import pytest
 from googleapiclient.errors import HttpError
 
 import db
+import llm
 from concierge import state
 from contracts import ColdProofError, Slot
 from mailroom import calendar, gmail, scheduler
@@ -38,6 +40,22 @@ def out_row(item: int):
 
 def http_error(status: int) -> HttpError:
     return HttpError(httplib2.Response({"status": status}), b'{"error": {"message": "Invalid To header"}}')
+
+
+@pytest.fixture
+def reply_model(monkeypatch):
+    """Naman's real mailroom.replies with a scripted model (no network): every reply is wants_chat."""
+    calls: list[str] = []
+
+    async def model(system, user, model, temperature, max_tokens):
+        calls.append(system)
+        assert system.startswith("Classify one reply"), f"unexpected model call: {system[:60]}"
+        return json.dumps({"label": "wants_chat", "confidence": 0.9, "rationale": "asks to talk"}), 1, 1
+
+    monkeypatch.setenv("LLM_MODEL", "m")
+    monkeypatch.setenv("LLM_MODEL_FAST", "m")
+    monkeypatch.setattr(llm, "TRANSPORT", model)
+    return calls
 
 
 # ---------- send gate ----------
@@ -360,7 +378,7 @@ async def test_llm_failure_still_reports_the_reply():
     assert db.get_target_state(target_id) == "replied"
 
 
-async def test_default_brain_before_naman_lands_reports_reply_without_draft():
+async def test_default_brain_classifies_with_naman_replies_and_drafts(reply_model):
     svc = FakeGmailService()
     target_id, _, out = await approved_and_sent(svc)
     svc.add_inbound(out.send.thread_id, "dana@acme.com", "Can we chat?")

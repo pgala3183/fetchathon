@@ -12,7 +12,8 @@ _Written at 9:30._
 
 | Commit | What | Tests |
 | --- | --- | --- |
-| `95db7ec` | `state.status_rows()` returns `updated_at` in `USER_TIMEZONE`. Before, the status card showed UTC as local time (12:09 instead of 04:09 PT). | `tests/test_state.py::test_status_rows_updated_at_is_user_local_time` |
+| `95db7ec` | `state.status_rows()` returns `updated_at` in `USER_TIMEZONE`. Before, the status card showed UTC as local time (12:09 instead of 04:09 PT). Already merged into `feature/manav-chat-experience`. | `tests/test_state.py::test_status_rows_updated_at_is_user_local_time` |
+| `0d28636` | Tests only. The default reply-brain test runs Naman's `mailroom.replies` with a scripted model instead of whatever key is in `.env`. `tests/conftest.py` clears `ANTHROPIC_API_KEY`, `ASI1_API_KEY`, `SERPER_API_KEY` and `GITHUB_TOKEN`, so no test reaches a live service. Keeps Manav's `5951f6d` assertion lines verbatim: merges with his branch without a conflict (checked on `check/0421`). | `tests/test_mailroom.py::test_default_brain_classifies_with_naman_replies_and_drafts` |
 
 ## Who calls Pratham's code, and how (from main at `f7fcd90`)
 
@@ -76,11 +77,16 @@ _Written at 9:30._
   harness that calls `concierge.agent.handle_text` with Naman's fake world (`tests/test_pipeline.py::world`)
   plus the Gmail and Calendar fakes. Nothing real is sent.
 
+- `feature/manav-chat-experience` appeared at 04:19 (`9edd37e`). It contains `feature/manav-chat`. Cycles now
+  merge both.
+- `NAMAN_AI_AGENT_ENGINEERING_PLAN.md` isn't in the repo on any branch, or in the local folder. The call map
+  above comes from Naman's code on main.
+
 ## Notes for Naman/Manav
 
 **Manav**
 
-1. **OPEN (found 04:14): `approve N` after a failed follow-up or reply send says "already sent", but nothing
+1. **RESOLVED in `408919e` (Manav), verified 04:21. Found 04:14: `approve N` after a failed follow-up or reply send says "already sent", but nothing
    was sent.** `concierge/agent.py:_approve` (`ee3a5cd`) decides "sent" from `result.state`, the target's
    state. A follow-up's target is already `sent`, and a reply's is `replied`, before that item goes out.
    Reproduced through chat with Gmail returning 400 on the follow-up:
@@ -98,6 +104,10 @@ _Written at 9:30._
    For the "already sent" wording, check `outcome.send.status == "sent"` together with the message row
    `db.fetchone("SELECT send_status FROM messages WHERE draft_id = ? AND direction = 'out'", (n,))` read before
    the call.
+   Verified through the real `gmail.execute`, not a test fake:
+   - a follow-up and a wants_chat reply each fail once with Gmail 400;
+   - `approve N` then retries and sends; the reply also books the chat;
+   - a third `approve N` says "already sent" and sends nothing.
 2. Resolved in `ee3a5cd` (cycle 1 notes 1 to 4), not on main yet:
    - `setup` is wired to `intents.parse` and `pipeline.run_setup`; it runs through chat.
    - The two out-of-date `test_agent_flow` tests were rewritten and pass.
@@ -106,7 +116,7 @@ _Written at 9:30._
 
 **Naman**
 
-1. **`evidence/github.py:74` crashes on Windows.** `strftime("%-I:%M %p %Z")` raises `ValueError: Invalid format
+1. **RESOLVED in `3a0ca08`, verified 04:21 (`test_ledger` passes on Windows).** `evidence/github.py:74` crashed on Windows. `strftime("%-I:%M %p %Z")` raises `ValueError: Invalid format
    string` there (`%-I` is glibc/macOS only). It fails `tests/test_ledger.py::test_rate_limit_mentions_reset`,
    and a real GitHub rate limit would turn into an INTERNAL error instead of the reset-time message. Suggested
    fix: `when.astimezone(tz).strftime("%I:%M %p %Z").lstrip("0")`.
@@ -161,3 +171,29 @@ _Written at 9:30._
   answer correctly.
 - **Pratham's code:** no new breaks. Nothing new to push except this log. `95db7ec` is still waiting for
   Manav's agent to merge it.
+
+### 04:19 to 04:25 PT: cycle 3
+
+- **Pulled:**
+  - `feature/naman-agent-core` `f7fcd90..3a0ca08`: portable reset-time format, fixing Naman note 1.
+  - New branch `feature/manav-chat-experience` at `9edd37e`:
+    - `408919e`: the approve retry fix (Manav note 1);
+    - `5951f6d`: changes a test in Pratham's `tests/test_mailroom.py`;
+    - `fb4d1ed`: merges this branch.
+  - `main` is unchanged at `f7fcd90`.
+- **check/0419** (both teammates' branches merged): 377 passed, 1 failed.
+  - The failure is `test_default_brain_before_naman_lands_reports_reply_without_draft`, Pratham's test.
+  - Manav's new assertion expects a real classification. That only passes when a real `ANTHROPIC_API_KEY` is
+    in `.env`, meaning the test suite called the live model. With no key it fails.
+- **Fixed in Pratham's files (`0d28636`, pushed):**
+  - The test now runs Naman's real `mailroom.replies` with a scripted model, and is renamed to match.
+  - `tests/conftest.py` clears the LLM, Serper and GitHub keys, so no test reaches a live service.
+  - Manav's two assertion lines are kept as he wrote them, so git merges both branches cleanly (checked).
+- **check/0421** (this fix + both branches): **378 passed, 0 failed**. Chat flow harness: 4 of 4 pass.
+  - setup → job link → card → approve → status;
+  - reply → `chat_booked`;
+  - follow-up;
+  - retry after a failed send, for both the follow-up and the reply (added for Manav's request).
+- **To Manav:** the `tests/test_mailroom.py` change is confirmed and kept (see `0d28636`). `approve` on a failed
+  reply retries correctly through the real backend.
+- **Manav's agent should merge `0d28636`** (and `95db7ec`, if it isn't on main yet).
