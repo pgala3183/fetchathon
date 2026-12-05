@@ -109,6 +109,19 @@ async def test_send_disabled_is_an_honest_refusal(monkeypatch):
     assert outcome.new_state == "approved"
 
 
+@pytest.mark.parametrize("value", [None, "", "maybe"])
+async def test_send_is_off_unless_send_enabled_is_true(monkeypatch, value):
+    if value is None:
+        monkeypatch.delenv("SEND_ENABLED", raising=False)
+    else:
+        monkeypatch.setenv("SEND_ENABLED", value)
+    _, item = seed_item()
+    state.approve(item)
+    outcome = await gmail.execute(item, service=ExplodingService())   # Gmail is never touched
+    assert outcome.send.status == "refused" and outcome.send.gmail_message_id is None
+    assert outcome.new_state == "approved"
+
+
 async def test_guard_runs_again_at_send_time():
     _, item = seed_item()
     state.approve(item)

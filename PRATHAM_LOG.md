@@ -10,7 +10,11 @@ _Written at 9:30._
 
 ## Waiting for Manav's agent to merge into main
 
-Nothing is waiting. These reached `main` in Manav's 05:01 merge (`75dbcb4`, head `6b4bd2d`):
+| Commit | What | Tests |
+| --- | --- | --- |
+| `34cbca3` | `SEND_ENABLED` fails closed: unset, empty or invalid means nothing is sent. The result is the existing honest refusal "Sending is turned off; your draft is approved and saved.", Gmail is never touched, and the item stays `approved`. Before, a missing `SEND_ENABLED` allowed sending, against the README ("sending is off unless true") and the team rule ("only if SEND_ENABLED=true"). `.env.example` already sets `true` and now says so. **Before the demo, make sure every `.env` has `SEND_ENABLED=true`.** | `tests/test_mailroom.py::test_send_is_off_unless_send_enabled_is_true` (fails 3 of 3 under the old default) |
+
+Already on `main` (Manav's 05:01 merge `75dbcb4`):
 
 | Commit | What | Tests |
 | --- | --- | --- |
@@ -123,6 +127,13 @@ Nothing is waiting. These reached `main` in Manav's 05:01 merge (`75dbcb4`, head
    - The two out-of-date `test_agent_flow` tests were rewritten and pass.
    - `MAX_PROGRESS_LINES` is now 12, so "Draft ready" shows.
    - `render_status` converts to `user_timezone()` itself (harmless with `95db7ec`).
+
+3. README (`dcf11d6`, on `feature/manav-chat-experience`), small accuracy points:
+   - "For the research pipeline" leaves out `SERPER_API_KEY` (people search) and
+     `VERIFY_PROVIDER` / `VERIFY_API_PROVIDER` / `VERIFY_API_KEY`. Without a verification key, address
+     confidence caps at medium.
+   - The diagram shows `db.py, state.py`; the state machine is `concierge/state.py`.
+   - "`SEND_ENABLED` (sending is off unless true)" is now accurate, with `34cbca3`.
 
 **Naman**
 
@@ -281,3 +292,38 @@ Nothing is waiting. These reached `main` in Manav's 05:01 merge (`75dbcb4`, head
 - Naman's live CLI run (real keys) passes again, and `approve` is still refused honestly with no `DEMO_INBOX`.
   No questions for Pratham in either log.
 - Nothing is waiting to merge.
+
+### 05:41 PT: cycle 8
+
+- **Pulled:**
+  - `main` `0b7d412..9316215`: Manav's 05:31 merge; logs only.
+  - `feature/naman-agent-core` at `7c14b6c`: log only.
+  - `feature/manav-chat-experience` at `dcf11d6`: a README rewrite (architecture, env switches, test and CLI
+    usage).
+  - `feature/manav-chat` unchanged.
+  - No Pratham files changed.
+- Merged `origin/main` into this branch. **check/0542:** 668 passed, 0 failed. Chat flow harness: 4 of 4 pass.
+- **Problem found while checking the README:**
+  - The README says `SEND_ENABLED` means "sending is off unless true". The team rule says real sends happen
+    "only if SEND_ENABLED=true".
+  - But `settings.send_enabled()` defaulted to `True`, so sending happened when the variable was missing.
+- **Fixed in Pratham's files (`34cbca3`, pushed):**
+  - A missing `SEND_ENABLED` now means nothing is sent.
+  - The test fails under the old default and passes with the new one.
+- **check/0543** (this fix + all teammate branches): **671 passed, 0 failed**. Harness: 4 of 4 pass. The
+  `scripts/chat_cli.py` smoke test answers.
+- Logged README accuracy points for Manav (Manav note 3). No questions for Pratham in either log.
+- **Manav's agent should merge `34cbca3`.** Teammates: keep `SEND_ENABLED=true` in `.env` for the demo.
+
+### 05:56 PT: cycle 9
+
+- **Pulled:**
+  - `main` `9316215..e71c7e5`: Naman's 05:50 merge, `NAMAN_LOG.md` only.
+  - `feature/naman-agent-core` at `0b446bb`: log only.
+  - `feature/manav-chat-experience` (`dcf11d6`) and `feature/manav-chat` (`ee3a5cd`) unchanged.
+  - No code changed.
+- Merged `origin/main` into this branch (`a91b263`). **check/0557:** 671 passed, 0 failed. Chat flow harness:
+  4 of 4 pass.
+- Naman's cycles 5 and 6 (live CLI, real keys) pass. His 671-test check includes `34cbca3`, and the live
+  `approve` is still refused for the unset `DEMO_INBOX`. No questions for Pratham.
+- **Still waiting for Manav's agent:** `34cbca3` (`SEND_ENABLED` fails closed).
