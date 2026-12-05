@@ -118,6 +118,19 @@ async def test_5xx_retries_then_reports_unreachable(mock_http):
     assert len(seen) == 3                       # first try + 2 retries
 
 
+
+async def test_raw_tls_error_retries_then_reports_unreachable(mock_http):
+    import ssl
+
+    def handler(request):
+        raise ssl.SSLError("bad record mac")            # raw OSError, not wrapped by httpx
+    seen = mock_http(handler)
+    with pytest.raises(ColdProofError) as exc:
+        await ats.fetch_posting("https://boards.greenhouse.io/acme/jobs/1", None)
+    assert exc.value.code == "POSTING_NOT_FOUND" and exc.value.retryable
+    assert exc.value.user_message == "Couldn't reach Greenhouse right now. Try again in a minute."
+    assert len(seen) == 3                               # first try + 2 retries
+
 async def test_guessed_board_miss_falls_back_to_page(mock_http):
     page = "<html><body>" + "<p>Backend Engineer at Acme. Build services in Python.</p>" * 10 + "</body></html>"
 

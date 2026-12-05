@@ -59,6 +59,18 @@ async def test_timeout_maps_to_unknown(http):
     assert await verify.ApiBackend("emailable", "k").check("a@acme.com") == "unknown"
 
 
+
+async def test_raw_tls_error_maps_to_not_checked(http):
+    import ssl
+    calls = []
+
+    def handler(r):
+        calls.append(r)
+        raise ssl.SSLError("bad record mac")            # raw OSError, not wrapped by httpx
+    http(handler)
+    assert await verify.ApiBackend("emailable", "k").check("a@acme.com") == "not_checked"
+    assert len(calls) == 3
+
 async def test_reacher_mapping(http):
     replies = iter([{"is_reachable": "safe", "smtp": {"is_catch_all": False}},
                     {"is_reachable": "risky", "smtp": {"is_catch_all": True}},
