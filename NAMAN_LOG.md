@@ -83,4 +83,8 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 ### Cycle 11 — 07:10 PT
 - Pulled: main ae11ebd (Manav cycle 9, Pratham cycle 13 logs), merged cleanly. check/0420: 671 passed; live CLI PASS (approve refused: DEMO_INBOX unset).
 - Fix: one live run picked "Jeff Hu" (title "Team member", unverified) as the top person ahead of "Dave Orr, Head of Safeguards". people.find_people now stable-sorts people with an unverified title behind those with a real title (+test, updated one expectation). 672 passed on my branch.
-- Merged to main: NO (not a slot; next 07:20).
+- Merged to main: YES at 07:21 (see Cycle 12).
+
+### Cycle 12 — 07:22 PT (slot :20)
+- Pulled: nothing new on main. check/0420: 672 passed. Live CLI PASS (2 proven claims; person this run: Katelyn Lesse, Head of Engineering for Platform; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
+- Merged to main: YES.
