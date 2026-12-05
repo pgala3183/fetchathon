@@ -1,56 +1,49 @@
 # Handoff: Manav (ColdProof chat experience)
 
-Status as of the last build, Sat Dec 5 2026. Nothing is committed or pushed.
+Branch `feature/manav-chat` · PR https://github.com/pgala3183/fetchathon/pull/1 (against `main`). Not merged.
 
-## What works (verified)
+## Verified (run and checked)
 
-- **Mailbox registration, programmatically.** The agent's own `/connect` route (the one the inspector uses) was called once with `AGENTVERSE_API_KEY` from `.env`. It returned `success: true` and the log said "Successfully registered as mailbox agent in Agentverse". After a restart, the "Agent mailbox not found" warning is gone.
-- **Agent registration.** Manifest published (`AgentChatProtocol`), Almanac registration successful. The "not enough funds" line refers to the testnet contract and does not block mailbox use.
-- **Agent address:** `agent1q0752hhgtc4crn2wykzgn5zp8jtphgp3968s0cl7a2zng7t5f5g8gheaprn`. Display name: `ColdProof`. Description and README (`README.md`) are set.
-- **Chat Protocol** with ack-first, per-sender lock, task tracking, and a concurrency-safe handler. Verified with a mocked `send` and pytest.
-- **Command routing** (`concierge/agent.py`): `hi`, `help`, `status`, `show fixture`, `approve N`, `edit N <note>`, `skip N`. `approve`/`edit`/`skip` never send anything; they reply "not connected yet".
-- **Card rendering** (`concierge/cards.py`): review card with demo-mode address masking, removed-claim line, `[FIXTURE]` tag. Honesty rules: "Sent" needs a Gmail message ID; status never shows "sent" without one.
-- **Tests:** `./.venv/bin/python -m pytest -q` → 13 passed (`tests/test_cards.py`, `tests/test_agent_flow.py`).
+- **Test suite:** `./.venv/bin/python -m pytest -o addopts="" -q` → **205 passed**. That includes Pratham's and Naman's existing tests and 34 new chat tests:
+  - `tests/test_cards.py`: review, status, progress, setup, send, reply-notice and refusal cards; the honesty rules (no "sent" without a Gmail message ID, no "booked" without a calendar event ID, no outcome words in static copy); every `ColdProofError` code in `contracts.py` has tailored text; the fixture validates as a `ReviewItem`.
+  - `tests/test_agent_flow.py`: real state machine and SQLite database (Gmail faked). Covers hi, help, approve (ok, unknown item, failed send), skip, status, edit and new_target "not connected", unknown text, and a backend crash becoming a chat message.
+- **Agent registration:** mailbox agent `ColdProof` on Agentverse, Chat Protocol manifest published, Almanac registration successful. The "mailbox not found" warning does not appear in the log (`/private/tmp/claude-501/coldproof_live9.log`).
+- **Git:** committed `9708099` on `feature/manav-chat`, rebased on `origin/main` (`cbf975d`, no conflicts), pushed. Staged diff scanned for keys (`sk_`, `tvly-`, `eyJ…`, `AIza`, `ghp_`): none. `.env`, `.venv`, `*.db`, `*.pid`, `*.log`, `secrets/` not staged.
 
-## What is untested
+## Fixture-backed (tagged `[FIXTURE]`)
 
-- **ASI:One end to end.** I cannot open ASI:One. Nothing has been typed into it.
-- **The four CP0 probes** (see below) have not been answered.
-- **Discoverability.** Whether ASI:One search finds "ColdProof" has not been checked. Check Agentverse "My Agents" to confirm the agent is listed.
-- **Rendering of the fixture card** in ASI:One (Markdown, table, long messages).
+- The review card for item 3: `fixtures/review_items_acme.json`. Shown with `show fixture` only when `COLDPROOF_FIXTURES=1`. The data is hand-written, not from a real pipeline run.
+- Anything else that looks like a result is either a real backend result or the "not connected" message.
 
-## Blockers / not built
+## Untested
 
-- **No pipeline.** `setup`, `new_target`, real `approve` (Gmail send), and `edit` are not connected. They need Naman's `intents`/`pipeline` and Pratham's `state`/`gmail`.
-- **Missing shared files.** `coldproof/contracts.py`, `db.py`, `.env.example`, `requirements.txt`, `.gitignore` (partly: I created one with `.env`, `secrets/`, `*.db`, `token.json`, `.venv/`, `__pycache__/`). These belong to Pratham.
-- **Address guard.** `finder/guard.py` doesn't exist yet, so cards don't call `assert_address_allowed`. Demo mode masks the address; that is not a substitute.
-- **Fixture shape not confirmed.** `fixtures/review_items_acme.json` follows the plan's `ReviewItem` shape by hand. Naman and Pratham need to confirm it against `contracts.py`.
+- **ASI:One end to end.** Nothing has been typed into ASI:One. The CP0 probes are unanswered.
+- **Gmail send, reply polling, calendar booking.** Need the Google OAuth token (`scripts/google_auth.py`) and `DEMO_INBOX`. The backend has mocked tests only.
+- **Reply notices in chat.** Poller runs every 30 s; with no ASI:One sender stored yet, notices are queued and shown on the next message.
+- **Auto-fix / CI.** The repo has no CI checks yet, so nothing was run there.
 
-## Things to know
+## Blockers (not mine to fix)
 
-- **Probes are on in the running agent** (`COLDPROOF_PROBES=1`). Remove the env var or `concierge/probes.py` before submission.
-- **`COLDPROOF_FIXTURES`** defaults to `0` in `.env`. Set it to `1` only for local demos; fixture output is tagged `[FIXTURE]`.
-- **SSL fix.** `main.py` sets `SSL_CERT_FILE` to the `certifi` bundle before importing `uagents`. This is needed on this Mac's Python, not a security bypass.
-- **Keys exposed in chat.** The Downloads `env` file was read into this conversation, so the API keys in it (Agentverse, ASI:One, Tavily, Serper) should be rotated. `.env` is gitignored.
+- **`pipeline.py` and `concierge/intents.py` are placeholders on `main`** (Naman). Without them, `setup`, `new_target`, and `edit` reply "not connected yet". Once `run_setup`, `run_new_target`, and `run_edit` exist, `concierge/agent.py` calls them directly (signatures match the backend handoff doc).
+- **Google token** (Pratham): `secrets/token.json` needs a one-time sign-in. Until then `approve N` reports "I can't reach your Gmail account. Nothing was sent."
+- **Address guard**: cards hide any address that isn't recorded by `finder/provenance` (`finder/guard.py`). That is correct behaviour; it means the fixture's address shows as hidden unless recorded.
 
-## Exact steps when you wake up
+## Things I decided
 
-1. **Run the four CP0 probes in ASI:One.** Start a chat with ColdProof (Agentverse "Chat with agent" or ASI:One search). Send these, in order:
-   - `probe a`: do all three messages show? (A)
-   - `probe b`: wait 60 s, then see if a message appears without typing. (B)
-   - `probe c`: does bold, the link, the table, and the code block render? (C)
-   - `probe d 90`: does the reply after 90 s arrive? Try `probe d 150` if it does. Note how long the wait was before it gave up. (D)
-   - Record the answers in the team chat.
-2. **Check that the agent is listed** in Agentverse "My Agents" and that the README and description show.
-3. **Gmail sign-in** (Pratham's OAuth setup, not built yet). Once `scripts/google_auth.py` exists and `secrets/client_secret.json` is in place, run it once. You do this; it needs your Google account.
-4. **Demo inputs** (decide by 3:00): demo GitHub account, a live Greenhouse posting, `DEMO_INBOX` (currently blank in `.env`).
-5. **Commit** when you are happy: the project is not a git repo yet, and the team branch is `feature/manav-chat-experience`. Nothing has been pushed.
+- **Branch name.** Your earlier instruction said `feature/manav-chat`; the doc's prompt says `feature/manav-chat-experience`. I used `feature/manav-chat`. Rename if you prefer the other.
+- **Intent parsing.** `concierge/intents.py` is not implemented, so `concierge/agent.py` has its own regex parser for `approve N`, `edit N <note>`, `skip N`, `status`, and URLs. Approval is never inferred. When Naman's `intents.parse` lands, it can replace the regex parser.
+- **Probes.** `concierge/probes.py` is on only when `COLDPROOF_PROBES=1`. Turn it off before submission.
 
-## Running the agent
+## Exact steps for 7 AM
 
-```bash
-cd /Users/manavnayanbhaipatel/Desktop/ColdProof
-COLDPROOF_PROBES=1 ./.venv/bin/python main.py
-```
-
-The background process started for this build logs to `/private/tmp/claude-501/coldproof_live7.log`. It stops when you stop it or restart this machine.
+1. **Check the agent is running.** Run `./.venv/bin/python main.py` from the project folder if it isn't. Check the log for the mailbox warning; if it's back, reconnect through the inspector.
+2. **Run the four CP0 probes in ASI:One** and record the answers in the team chat:
+   - `probe a`: do all three messages show?
+   - `probe b`: wait 60 s with no input; does a message arrive?
+   - `probe c`: do bold, the link, the table, and the code block render?
+   - `probe d 90`: does the reply arrive? Note the time it took.
+3. **Check the agent in Agentverse "My Agents"**: name, README, description, and the manifest.
+4. **Gmail sign-in**: run `scripts/google_auth.py` once (needs your Google account), then `python scripts/smoke_ats.py` for a live job link.
+5. **Demo inputs** (decide by 3:00): demo GitHub account, a live Greenhouse posting, `DEMO_INBOX` set in `.env`.
+6. **Review the PR** (https://github.com/pgala3183/fetchathon/pull/1), then merge it into `main` if the team agrees. Pratham's merge order is Pratham → Naman → Manav.
+7. **Recording, README polish, Devpost, and the ASI:One Submission Agent** before 9:45.
