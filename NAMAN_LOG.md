@@ -38,3 +38,11 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 - check/0420 (mine + Manav + Pratham): 663 passed. Merging Manav conflicts only in tests/test_agent_flow.py (my 14-line deletion vs his rewrite): take his version.
 - Chat CLI flow live: PASS (setup, link, card, status). Found: draft prose said "This relies on ev_1." -> checker now drops any sentence showing an internal evidence id (+test). My branch: 650 passed.
 - Merged to main: NO (not a :20/:50 slot).
+
+### Cycle 3 — 04:59 PT
+- Pulled: main unchanged (b4ea87d lineage). Pratham 2775d0e (net.py: raw socket/TLS errors re-raised as httpx.TransportError after last retry; complements my OSError retry). Manav unchanged (ee3a5cd).
+- check/0420 (mine + Manav + Pratham): 666 passed. Conflict only in tests/test_agent_flow.py: took Manav's.
+- Chat CLI live: setup -> link -> card -> approve -> status PASS. Approve honestly refused ("DEMO_INBOX isn't set"), status shows approved. 
+- Fixes this cycle: none needed.
+- Merged to main: NO (not a :20/:50 slot).
+- Notes: Pratham's net.py edit touches my file; fine, no conflict on my branch yet - will merge his branch only via main.
