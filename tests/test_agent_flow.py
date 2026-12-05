@@ -102,20 +102,6 @@ async def test_status_shows_awaiting_review_without_send_claim():
 
 
 @pytest.mark.asyncio
-async def test_edit_says_not_connected_until_pipeline_exists():
-    _, item_no = seed_item()
-    (text,) = await _chat(f"edit {item_no} make it shorter")
-    assert "not connected yet" in text
-    assert "Nothing was changed or sent" in text
-
-
-@pytest.mark.asyncio
-async def test_new_target_says_not_connected_until_pipeline_exists():
-    (text,) = await _chat("https://boards.greenhouse.io/acme/jobs/123")
-    assert "not connected yet" in text
-
-
-@pytest.mark.asyncio
 async def test_unknown_text_gets_help_hint():
     assert await _chat("tell me a joke") == [cards.render_unknown()]
 

@@ -29,5 +29,6 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 - Tests: my branch 649 pass / 2 fail (Manav's stale `test_agent_flow` "not connected until pipeline exists" tests; his branch fixes them). check/0420: 663 passed.
 - Chat CLI flow (setup -> job link -> review card -> edit -> status): PASS live (Anthropic job 5364804008, 2 proven claims, confidence Low, no verify key). Earlier run hit a transient ssl.SSLError.
 - Fixes: raw OSError/ssl.SSLError now retried as transport failure (net, llm, github, search, research) + test. Earlier: org-like people names, checker de-dupe, reply subject never echoes the reply, addresses stripped from requirement text.
-- Merged to main: NO (missed the :20 slot while fixing; next slot :50).
+- Merged to main: YES at 04:2x (slot :20) after pytest 649/0 and CLI flow PASS.
+- Minimal fix in Manav's file (logged): removed two obsolete tests in tests/test_agent_flow.py (`*_not_connected_until_pipeline_exists`) that assert my pipeline is absent. Manav: your branch rewrites that file; expect a trivial conflict, take yours.
 - Notes: contracts.ReplyLabel has no "not now"/"unclear" label (mismatch, contracts.py untouched). Blockers: DEMO_INBOX empty / no token.json (Pratham), VERIFY_API_KEY empty (email stays Low).
