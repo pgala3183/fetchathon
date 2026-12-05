@@ -1,0 +1,58 @@
+{
+  "item_no": 3,
+  "target_id": 1,
+  "state": "awaiting_review",
+  "role": {
+    "company": "Acme",
+    "domain": "acme.com",
+    "role_title": "Backend Engineer, Data Platform",
+    "posting_url": "https://boards.greenhouse.io/acme/jobs/123",
+    "source": "greenhouse",
+    "live": true,
+    "requirements": [
+      {"text": "Build data ingestion services in Go or Python", "keywords": ["go", "python"]},
+      {"text": "Operate PostgreSQL and vector search", "keywords": ["postgresql", "pgvector"]}
+    ],
+    "team_news": null
+  },
+  "person": {
+    "full_name": "Dana Lee",
+    "title": "Technical Recruiter",
+    "source_url": "https://example.com/acme-team",
+    "relevance_note": "Recruiter listed for the Data Platform team",
+    "name_variants": ["Dana Lee"],
+    "rank": 1,
+    "confirmed": false
+  },
+  "email": {
+    "address": "dana.lee@acme.com",
+    "origin": "generated",
+    "source_url": null,
+    "format": "first.last",
+    "format_support": 5,
+    "check_result": "valid",
+    "confidence": "high",
+    "reason": "mailbox check passed; format first.last (5 examples)"
+  },
+  "recruiting_fallback": null,
+  "draft": {
+    "subject": "Your eval-harness launch + my retry-safe ingestion work",
+    "sentences": [
+      {"text": "Acme's new open-source eval harness caught my eye.", "kind": "context", "evidence_ids": [], "source_url": "https://example.com/acme-eval-harness"},
+      {"text": "I built idempotent ingestion with retry keys in Go.", "kind": "claim", "evidence_ids": ["ev_12"], "source_url": null},
+      {"text": "I run a pgvector search service over 1M embeddings.", "kind": "claim", "evidence_ids": ["ev_7"], "source_url": null},
+      {"text": "Would a 15-minute chat make sense, or is someone else the right person for this team?", "kind": "ask", "evidence_ids": [], "source_url": null}
+    ],
+    "body_markdown": "Hi Dana,\n\nAcme's new open-source eval harness caught my eye.\n\nI built idempotent ingestion with retry keys in Go [1].\n\nI run a pgvector search service over 1M embeddings [2].\n\nWould a 15-minute chat make sense, or is someone else the right person for this team?\n\nThanks, Priya\n\n[1] github.com/example/ingest.go#L88-L120\n[2] github.com/example/search.py#L10-L54",
+    "body_plain": "Hi Dana,\n\nAcme's new open-source eval harness caught my eye.\n\nI built idempotent ingestion with retry keys in Go [1].\n\nI run a pgvector search service over 1M embeddings [2].\n\nWould a 15-minute chat make sense, or is someone else the right person for this team?\n\nThanks, Priya\n\n[1] https://github.com/example/ingest.go#L88-L120\n[2] https://github.com/example/search.py#L10-L54",
+    "citations": {
+      "ev_12": "https://github.com/example/ingest.go#L88-L120",
+      "ev_7": "https://github.com/example/search.py#L10-L54"
+    },
+    "removed_claims": [
+      {"text": "expert in Kubernetes", "reason": "no code proof"}
+    ],
+    "word_count": 58
+  },
+  "warnings": []
+}
