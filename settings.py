@@ -79,6 +79,17 @@ def fixtures_enabled() -> bool:
     return env_bool("COLDPROOF_FIXTURES", False)
 
 
+def mask_address(address: str) -> str:
+    """`dana.lee@acme.com` -> `d***@acme.com` (demo subjects, logs)."""
+    local, _, domain = address.partition("@")
+    return f"{local[:1]}***@{domain}" if domain else "***"
+
+
+def log_address(address: str) -> str:
+    """Addresses are redacted in logs unless LOG_LEVEL=DEBUG."""
+    return address if env_str("LOG_LEVEL").upper() == "DEBUG" else mask_address(address)
+
+
 def google_client_secret_file() -> Path:
     return Path(env_str("GOOGLE_CLIENT_SECRET_FILE", "./secrets/client_secret.json"))
 

@@ -1,0 +1,23 @@
+{
+  "_note": "Synthetic Acme data in the real response shape (keys checked against the live APIs on 2026-12-05).",
+  "response": {
+    "id": "5ac21346-8e0c-4494-8e7a-3eb92ff77902",
+    "text": "Backend Engineer, Data Platform",
+    "hostedUrl": "https://jobs.lever.co/acme/5ac21346-8e0c-4494-8e7a-3eb92ff77902",
+    "categories": {
+      "location": "Remote - US",
+      "team": "Data Platform",
+      "commitment": "Full-time"
+    },
+    "openingPlain": "Acme is hiring.",
+    "descriptionPlain": "The Data Platform team builds Acme's event pipeline.",
+    "descriptionBodyPlain": "The Data Platform team builds Acme's event pipeline.",
+    "lists": [
+      {
+        "text": "What you'll do",
+        "content": "<li>Build services in Python and PostgreSQL</li><li>Own a Kafka-based ingestion pipeline</li>"
+      }
+    ],
+    "additionalPlain": "Benefits: health, dental."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "_note": "Synthetic Acme data in the real response shape (keys checked against the live APIs on 2026-12-05).",
+  "response": {
+    "apiVersion": "1",
+    "jobs": [
+      {
+        "id": "1f5d0c2e-0000-4000-8000-000000000001",
+        "title": " Backend Engineer, Data Platform",
+        "department": "Engineering",
+        "team": "Data Platform",
+        "location": "New York",
+        "jobUrl": "https://jobs.ashbyhq.com/acme/1f5d0c2e-0000-4000-8000-000000000001",
+        "isListed": true,
+        "descriptionPlain": "Build services in Python and PostgreSQL. Own a Kafka-based ingestion pipeline."
+      },
+      {
+        "id": "1f5d0c2e-0000-4000-8000-000000000002",
+        "title": "Product Designer",
+        "department": "Design",
+        "team": "Design",
+        "location": "Remote",
+        "jobUrl": "https://jobs.ashbyhq.com/acme/1f5d0c2e-0000-4000-8000-000000000002",
+        "isListed": true,
+        "descriptionPlain": "Design things."
+      }
+    ]
+  }
+}

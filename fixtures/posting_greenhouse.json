@@ -1,0 +1,9 @@
+{
+  "source": "greenhouse",
+  "url": "https://boards.greenhouse.io/acme/jobs/4012345",
+  "company_hint": "Acme",
+  "role_title_hint": "Backend Engineer, Data Platform",
+  "raw_text": "Backend Engineer, Data Platform\n\nAcme\n\nLocation: San Francisco, CA\n\nDepartment: Engineering\n\nAbout the team\n\nThe Data Platform team builds Acme's event pipeline.\n\nWhat you'll do\n\n- Build services in Python and PostgreSQL\n\n- Own a Kafka-based ingestion pipeline\n\n- Run services on Kubernetes\n\nQuestions? Email jobs@acme.com",
+  "live": true,
+  "fetched_at": "2026-12-05T11:00:00Z"
+}

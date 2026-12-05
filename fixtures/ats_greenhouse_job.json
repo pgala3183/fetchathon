@@ -1,0 +1,22 @@
+{
+  "_note": "Synthetic Acme data in the real response shape (keys checked against the live APIs on 2026-12-05).",
+  "response": {
+    "absolute_url": "https://boards.greenhouse.io/acme/jobs/4012345",
+    "id": 4012345,
+    "title": "Backend Engineer, Data Platform",
+    "company_name": "Acme",
+    "location": {
+      "name": "San Francisco, CA"
+    },
+    "updated_at": "2026-12-01T10:00:00-05:00",
+    "departments": [
+      {
+        "id": 1,
+        "name": "Engineering"
+      }
+    ],
+    "offices": [],
+    "content": "&lt;h2&gt;About the team&lt;/h2&gt;&lt;p&gt;The Data Platform team builds Acme&#x27;s event pipeline.&lt;/p&gt;&lt;h3&gt;What you&#x27;ll do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Build services in Python and PostgreSQL&lt;/li&gt;&lt;li&gt;Own a Kafka-based ingestion pipeline&lt;/li&gt;&lt;li&gt;Run services on Kubernetes&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Questions? Email &lt;a href=&#x27;mailto:jobs@acme.com&#x27;&gt;jobs@acme.com&lt;/a&gt;&lt;/p&gt;",
+    "questions": []
+  }
+}

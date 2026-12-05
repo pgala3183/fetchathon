@@ -324,3 +324,26 @@ class FakeReplyBrain:
 
 def utc(*args: int) -> datetime:
     return datetime(*args, tzinfo=timezone.utc)
+
+
+# ---------- DB seeding through the real state machine ----------
+def seed_item(company: str = "Acme", domain: str = "acme.com", address: Optional[str] = None,
+              person: Optional[Person] = None) -> tuple[int, int]:
+    """A target walked new -> awaiting_review with a person, a stored address and an initial draft.
+    Returns (target_id, item_no)."""
+    import db
+    from concierge import state
+    from contracts import EmailResult
+
+    role = make_role(company=company, domain=domain)
+    target_id = state.create_target(role)
+    for step in ("researched", "contact_found", "drafted", "awaiting_review"):
+        state.transition(target_id, step)
+    (contact_id,) = db.save_people(target_id, [person or make_person()])
+    address = (address or f"priya.raman@{domain}").lower()
+    db.record_provenance(address, "generated", None)   # as finder/guard would on the way out
+    email_id = db.save_email(contact_id, EmailResult(
+        address=address, origin="generated", source_url=None, format="first.last", format_support=3,
+        check_result="valid", confidence="high", reason="mailbox check passed; format first.last (3 examples)"))
+    item_no = db.save_draft(target_id, email_id, make_checked_draft(subject=f"Backend Engineer role at {company}"))
+    return target_id, item_no
