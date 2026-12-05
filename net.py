@@ -1,7 +1,8 @@
 """Small async HTTP helper with bounded retries (owner: Pratham).
 
 Retries at most twice (backoff 1 s, then 3 s), and only for timeouts, connection errors, 429 and 5xx.
-Every call has a timeout. Tests swap `TRANSPORT` for an `httpx.MockTransport` and zero `BACKOFF`.
+A raw socket/TLS error (OSError, e.g. ssl.SSLError) is retried too, and after the last try it is raised as
+`httpx.TransportError`, so callers only need `except httpx.HTTPError`. Every call has a timeout. Tests swap `TRANSPORT` for an `httpx.MockTransport` and zero `BACKOFF`.
 """
 from __future__ import annotations
 
@@ -40,7 +41,11 @@ async def request(c: httpx.AsyncClient, method: str, url: str, *, retries: int =
             response = await c.request(method, url, **kwargs)
         except (httpx.TimeoutException, httpx.TransportError, OSError) as exc:   # OSError covers raw ssl.SSLError / resets
             if last:
-                raise
+                if isinstance(exc, httpx.HTTPError):
+                    raise
+                # Surface a raw socket/TLS error as httpx's own transport error, so every caller's
+                # `except httpx.HTTPError` maps it to its "couldn't reach" message instead of crashing.
+                raise httpx.TransportError(f"{type(exc).__name__}: {exc}", request=httpx.Request(method, url)) from exc
             log.warning("http retry", extra={"url": url.split("?")[0], "error": type(exc).__name__})
         else:
             if last or not _retryable(response.status_code):

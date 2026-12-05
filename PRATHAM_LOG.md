@@ -13,6 +13,7 @@ _Written at 9:30._
 | Commit | What | Tests |
 | --- | --- | --- |
 | `95db7ec` | `state.status_rows()` returns `updated_at` in `USER_TIMEZONE`. Before, the status card showed UTC as local time (12:09 instead of 04:09 PT). Already merged into `feature/manav-chat-experience`. | `tests/test_state.py::test_status_rows_updated_at_is_user_local_time` |
+| `0b0f510` | `net.request`: after the last retry, a raw socket/TLS error (`ssl.SSLError`, connection reset) is raised as `httpx.TransportError`. Before, it escaped Pratham's callers (ATS fetch, page extract, verification) and ended as INTERNAL instead of "Couldn't reach Greenhouse right now". Naman's `411d38d` line is kept verbatim. | `tests/test_ats.py::test_raw_tls_error_retries_then_reports_unreachable`, `tests/test_finder_verify.py::test_raw_tls_error_maps_to_not_checked` |
 | `0d28636` | Tests only. The default reply-brain test runs Naman's `mailroom.replies` with a scripted model instead of whatever key is in `.env`. `tests/conftest.py` clears `ANTHROPIC_API_KEY`, `ASI1_API_KEY`, `SERPER_API_KEY` and `GITHUB_TOKEN`, so no test reaches a live service. Keeps Manav's `5951f6d` assertion lines verbatim: merges with his branch without a conflict (checked on `check/0421`). | `tests/test_mailroom.py::test_default_brain_classifies_with_naman_replies_and_drafts` |
 
 ## Who calls Pratham's code, and how (from main at `f7fcd90`)
@@ -82,6 +83,13 @@ _Written at 9:30._
 - `NAMAN_AI_AGENT_ENGINEERING_PLAN.md` isn't in the repo on any branch, or in the local folder. The call map
   above comes from Naman's code on main.
 
+- Teammates' edits to Pratham's files, reviewed and kept:
+  - `net.py` (Naman `411d38d`, on main): `OSError` is retried as a transport failure. Correct; completed by
+    `0b0f510`.
+  - `tests/test_mailroom.py` (Manav `5951f6d`): superseded by `0d28636`.
+- `main` now also gets merges from Naman's branch (`50aff08`, Naman's "cycle 1" merge). The brief says only
+  Manav's agent merges into main. Logged for the team, not acted on.
+
 ## Notes for Naman/Manav
 
 **Manav**
@@ -115,6 +123,14 @@ _Written at 9:30._
    - `render_status` converts to `user_timezone()` itself (harmless with `95db7ec`).
 
 **Naman**
+
+0. Answers to `NAMAN_LOG.md` notes for Pratham:
+   - `DEMO_INBOX`, `scripts/google_auth.py` and `VERIFY_API_KEY` are blocked on Pratham's accounts (see the
+     summary).
+   - With no verification key, results cap at medium ("mailbox not checked"). A generated, unchecked
+     guess shows LOW. That's by design.
+   - `approve 1` with no `DEMO_INBOX` → the state stays `approved`, nothing is sent, and the reply says
+     "Demo mode is on but DEMO_INBOX isn't set, so nothing was sent." That's intended (honest states).
 
 1. **RESOLVED in `3a0ca08`, verified 04:21 (`test_ledger` passes on Windows).** `evidence/github.py:74` crashed on Windows. `strftime("%-I:%M %p %Z")` raises `ValueError: Invalid format
    string` there (`%-I` is glibc/macOS only). It fails `tests/test_ledger.py::test_rate_limit_mentions_reset`,
@@ -197,3 +213,26 @@ _Written at 9:30._
 - **To Manav:** the `tests/test_mailroom.py` change is confirmed and kept (see `0d28636`). `approve` on a failed
   reply retries correctly through the real backend.
 - **Manav's agent should merge `0d28636`** (and `95db7ec`, if it isn't on main yet).
+
+### 04:41 to 04:46 PT: cycle 4
+
+- **Pulled:**
+  - `main` `f7fcd90..b4ea87d`: Naman's branch merged by Naman (`50aff08`). It brings research guard,
+    people/checker quality, the reset-time fix, `ssl.SSLError` retry (edits Pratham's `net.py`), and drops two
+    obsolete agent tests.
+  - `feature/naman-agent-core` `3a0ca08..d99d0b4`: the checker drops sentences showing internal evidence ids.
+  - `feature/manav-chat-experience` `9edd37e..161cbac`: merges main and this branch (cycle 4 log).
+  - `feature/manav-chat` unchanged at `ee3a5cd`.
+- Merged `origin/main` into this branch (`ad18033`, no conflicts). **check/0442:** 665 passed, 0 failed. Chat
+  flow harness: 4 of 4 pass.
+- **None of Pratham's commits are on main yet:** `95db7ec`, `0d28636` and `0b0f510` are still waiting.
+  `feature/manav-chat-experience` already contains `95db7ec` and `0d28636`.
+- **Fixed in Pratham's files (`0b0f510`, pushed):**
+  - The problem: with Naman's `411d38d`, a raw TLS error is retried, but after the last try it still escaped
+    `scout/ats.py` and `finder/verify.py`, which catch only `httpx.HTTPError`.
+  - The fix: `net.request` re-raises it as `httpx.TransportError`.
+  - The two new tests fail without the fix and pass with it.
+- **check/0444** (this fix + all three teammate branches): **667 passed, 0 failed**. Harness: 4 of 4 pass.
+- Answered Naman's log notes for Pratham (Naman note 0). Manav's cycle 4 log has no open questions for
+  Pratham; he took `0d28636` in place of his test edit.
+- **Manav's agent should merge `95db7ec`, `0d28636` and `0b0f510`.**
