@@ -39,7 +39,7 @@ from scout.ats import fetch_posting
 from scout.people import find_people
 from scout.research import read_role
 from writer.checker import check, has_no_claims
-from writer.draft import write_draft
+from writer.draft import relevant_evidence, write_draft
 
 log = logging.getLogger("coldproof.pipeline")
 T = TypeVar("T")
@@ -52,6 +52,15 @@ MEDIUM = score.rank("medium")
 
 async def _noop(event: ProgressEvent) -> None:
     return None
+
+
+async def _write_checked(run, role, person, ledger, note=None):
+    """Draft + check. If the checker left no proven claim although matching evidence exists (the model cited
+    badly), ask once more; the checker still decides what survives."""
+    checked = check(await run.stage("draft", "draft", write_draft(role, person, ledger, note)), ledger, role)
+    if has_no_claims(checked) and relevant_evidence(role, ledger):
+        checked = check(await run.stage("draft", "draft", write_draft(role, person, ledger, note)), ledger, role)
+    return checked
 
 
 class _Run:
@@ -249,8 +258,7 @@ async def run_new_target(intent: Union[Intent, str, None] = None, role_text: Any
 
         # 4. draft
         await run.say("draft", "started", "Writing the draft and checking every claim")
-        raw = await run.stage("draft", "draft", write_draft(role, person, ledger))
-        checked = check(raw, ledger, role)
+        checked = await _write_checked(run, role, person, ledger)
         warnings = _draft_warnings(chosen, role, checked)
         item_no = db.save_draft(run.target_id, email_id, checked, contact_id=contact_id, warnings=warnings,
                                 recruiting_fallback=chosen.recruiting_fallback)
@@ -279,8 +287,7 @@ async def run_edit(item_no: int, note: str, emit: Optional[Emit] = None) -> Revi
         if ledger is None:
             raise ColdProofError("setup", "NO_EVIDENCE", "Run setup first: send your GitHub username and resume.")
         await run.say("draft", "started", f"Rewriting item {item_no}")
-        raw = await run.stage("draft", "draft", write_draft(item.role, item.person, ledger, note=note))
-        checked = check(raw, ledger, item.role)
+        checked = await _write_checked(run, item.role, item.person, ledger, note)
         kept_warnings = [w for w in item.warnings if "proven claims" not in w]
         warnings = kept_warnings + (["No proven claims match this role"] if has_no_claims(checked) else [])
         new_no = db.save_draft(item.target_id, row["email_id"], checked, contact_id=row["contact_id"],

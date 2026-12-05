@@ -304,3 +304,29 @@ async def test_unknown_github_user_reports_clearly(world):
     with pytest.raises(ColdProofError) as exc:
         await pipeline.run_setup("ghost", "", rec)
     assert exc.value.code == "GITHUB_NOT_FOUND" and rec.events[-1].status == "failed"
+
+
+async def test_draft_is_retried_once_when_every_claim_was_removed(monkeypatch):
+    from contracts import DraftRaw, DraftSentence
+    from tests.fakes import make_ledger, make_role
+    ledger, role = make_ledger(), make_role()
+    good_id = ledger.items[0].id
+    bad = DraftRaw(subject="Hi", sentences=[DraftSentence(kind="claim", text="I built a thing.", evidence_ids=["ev_999"]),
+                                            DraftSentence(kind="ask", text="Could we talk?")])
+    good = DraftRaw(subject="Hi", sentences=[DraftSentence(kind="claim", text="I built a thing.", evidence_ids=[good_id]),
+                                             DraftSentence(kind="ask", text="Could we talk?")])
+    replies = [bad, good]
+    calls = []
+
+    async def fake_write(role, person, ledger, note=None):
+        calls.append(1)
+        return replies[len(calls) - 1]
+
+    class FakeRun:
+        async def stage(self, name, key, coro):
+            return await coro
+    monkeypatch.setattr(pipeline, "write_draft", fake_write)
+    monkeypatch.setattr(pipeline, "relevant_evidence", lambda r, l: ledger.items)
+    from tests.fakes import make_person
+    checked = await pipeline._write_checked(FakeRun(), role, make_person(), ledger)
+    assert len(calls) == 2 and not pipeline.has_no_claims(checked)
