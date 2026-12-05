@@ -88,3 +88,11 @@ Status words: VERIFIED PASS / VERIFIED FAIL / BLOCKED (only for steps actually r
 ### Cycle 12 — 07:22 PT (slot :20)
 - Pulled: nothing new on main. check/0420: 672 passed. Live CLI PASS (2 proven claims; person this run: Katelyn Lesse, Head of Engineering for Platform; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
 - Merged to main: YES.
+
+### Cycle 13 — 07:38 PT
+- Pulled: main 7fbd50d (Manav cycle 10 log), merged cleanly. Tests 672 passed. Live CLI PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
+- Merged to main: NO (not a slot; next 07:50).
+
+### Cycle 14 — 07:52 PT (slot :50)
+- Pulled: nothing new on main. check/0420: 672 passed. Live CLI PASS (2 proven claims; approve refused: DEMO_INBOX unset; status approved). Fixes: none.
+- Merged to main: YES (log-only delta).
