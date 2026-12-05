@@ -71,7 +71,7 @@ def _reset_text(r: httpx.Response) -> str:
         when = datetime.fromtimestamp(int(r.headers["x-ratelimit-reset"]), tz=timezone.utc)
     except (KeyError, ValueError):
         return "in a few minutes"
-    return when.astimezone(settings.user_timezone()).strftime("%-I:%M %p %Z")
+    return when.astimezone(settings.user_timezone()).strftime("%I:%M %p %Z").lstrip("0")
 
 
 async def _get(c: httpx.AsyncClient, path: str, *, params: Optional[dict[str, Any]] = None,
